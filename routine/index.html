@@ -575,18 +575,24 @@
           });
 
           if (!hasPhone) {
-            const cleanedLine = line
+            const stripped = line
               .replace(/\(\d+\)/g, " ")
-              .replace(/(?:휴대전화|휴대전뇌|전화번호|부재중\s*전화|부재중|최근\s*통화|음성\s*사서함)/g, " ");
+              .replace(/(?:휴대전화|휴대전뇌|전화번호|부재중\s*전화|부재중|최근\s*통화|음성\s*사서함|대한민국|즐겨찾기|연락처|키패드|편집|모두)/g, " ")
+              .replace(/[^가-힣\s]/g, " ")
+              .trim();
 
-            if (/대한민국/.test(cleanedLine)) return;
+            if (!stripped) return;
 
-            const tokens = cleanedLine.split(/[^가-힣]+/).filter(Boolean);
-            tokens.forEach(function (tok) {
-              const candidate = tok.trim();
-              if (!candidate || OCR_STOP_WORDS.has(candidate)) return;
-              if (/^[가-힣]{2,4}$/.test(candidate)) {
-                keys.push("NAME:" + candidate);
+            const compact = stripped.replace(/\s+/g, "");
+            if (/^[가-힣]{2,4}$/.test(compact) && !OCR_STOP_WORDS.has(compact)) {
+              keys.push("NAME:" + compact);
+              return;
+            }
+
+            const chunks = stripped.split(/\s+/).filter(Boolean);
+            chunks.forEach(function (ch) {
+              if (/^[가-힣]{2,4}$/.test(ch) && !OCR_STOP_WORDS.has(ch)) {
+                keys.push("NAME:" + ch);
               }
             });
           }
