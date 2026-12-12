@@ -776,7 +776,46 @@
           saveState(); renderAll(); showToast("복원 완료");
         } catch (e) { showToast("백업 코드를 확인해 주세요"); }
       };
+      const STOP_WORDS = new Set([
+        "편집", "모두", "부재중", "전화", "최근", "통화", "즐겨찾기", "연락처", "키패드",
+        "음성", "사서함", "휴대전화", "전화번호", "대한민국", "어제", "오늘", "월요일",
+        "화요일", "수요일", "목요일", "금요일", "토요일", "일요일", "오전", "오후"
+      ]);
 
+      function normalizeKoreanName(raw) {
+        return raw
+          .replace(/^[ㄱ-ㅎㅏ-ㅣa-zA-Z0-9._\-\s]+/, "")
+          .replace(/\s+/g, "")
+          .trim();
+      }
+
+      function extractUniquePeopleKeys(rawText) {
+        const keys = [];
+        const text = rawText || "";
+        const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+
+        lines.forEach(line => {
+          const phones = line.match(/(?:0\d{1,2}[-.\s]?\d{3,4}[-.\s]?\d{4}|010[-.\s]?\d{3,4}[-.\s]?\d{4})/g) || [];
+          phones.forEach(p => {
+            const digits = p.replace(/[^0-9]/g, "");
+            if (digits.length >= 8) keys.push("TEL:" + digits);
+          });
+        });
+
+        lines.forEach(line => {
+          if (/(?:0\d{1,2}[-.\s]?\d{3,4}[-.\s]?\d{4})/.test(line)) return;
+          if (/(?:휴대전화|전화번호|대한민국|부재중|최근\s*통화|음성\s*사서함)/.test(line)) return;
+
+          const candidate = normalizeKoreanName(line);
+          if (STOP_WORDS.has(candidate)) return;
+
+          if (/^[가-힣]{2,4}$/.test(candidate)) {
+            keys.push("NAME:" + candidate);
+          }
+        });
+
+        return keys;
+      }
       function renderAll() {
         const st = getActiveState(), r = getRec(selectedDateKey, st), total = getScore(r), goal = st.goal || 30;
         document.getElementById("currentDateLabel").textContent = formatKoreanDate(selectedDateKey);
