@@ -556,23 +556,42 @@
           .replace(/\s+/g, "")
           .trim();
       }
-      function extractUniquePeopleKeys(rawText) {
+            function extractUniquePeopleKeys(rawText) {
         const keys = [];
-        const lines = String(rawText || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-        lines.forEach(line => {
+        const lines = String(rawText || "")
+          .split(/\r?\n/)
+          .map(function (line) { return line.trim(); })
+          .filter(Boolean);
+
+        lines.forEach(function (line) {
           const phones = line.match(/01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}/g) || [];
           const hasPhone = phones.length > 0;
-          phones.forEach(p => {
+
+          phones.forEach(function (p) {
             const digits = p.replace(/[^0-9]/g, "");
-            if (digits.length >= 10) keys.push("TEL:" + digits);
+            if (digits.length >= 10) {
+              keys.push("TEL:" + digits);
+            }
           });
+
           if (!hasPhone) {
-            if (/(?:휴대전화|휴대전뇌|전화번호|대한민국|부재중|최근\s*통화|음성\s*사서함)/.test(line)) return;
-            const candidate = normalizeKoreanName(line).toLowerCase();
-            if (!candidate || OCR_STOP_WORDS.has(candidate)) return;
-            if (/^[가-힣]{2,4}$/.test(candidate)) keys.push("NAME:" + candidate);
+            const cleanedLine = line
+              .replace(/\(\d+\)/g, " ")
+              .replace(/(?:휴대전화|휴대전뇌|전화번호|부재중\s*전화|부재중|최근\s*통화|음성\s*사서함)/g, " ");
+
+            if (/대한민국/.test(cleanedLine)) return;
+
+            const tokens = cleanedLine.split(/[^가-힣]+/).filter(Boolean);
+            tokens.forEach(function (tok) {
+              const candidate = tok.trim();
+              if (!candidate || OCR_STOP_WORDS.has(candidate)) return;
+              if (/^[가-힣]{2,4}$/.test(candidate)) {
+                keys.push("NAME:" + candidate);
+              }
+            });
           }
         });
+
         return keys;
       }
       function ensureTesseractLoaded() {
