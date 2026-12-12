@@ -278,7 +278,7 @@
             </div>
             <div class="ocr-btns">
               <button type="button" class="ocr-reset-btn" onclick="resetDwOcrDedup()">중복기록 초기화</button>
-              <label class="ocr-upload-btn">
+              <label class="ocr-upload-btn" onclick="document.getElementById('dwCallCaptureInput').click()">
                 캡처 다중 첨부
                 <input id="dwCallCaptureInput" type="file" accept="image/*" multiple style="display:none;" onchange="handleDwCallCapture(this)">
               </label>
@@ -289,7 +289,7 @@
             <div class="ocr-thumbs" id="dwOcrThumbList"></div>
             <div style="font-size:11.5px;line-height:1.4;color:var(--navy);">
               <div id="dwOcrDetectedText" style="font-weight:800;">인식 대기 중...</div>
-              <div id="dwOcrMatchedNames" style="color:var(--ok);font-size:11px;margin-top:2px;"></div>
+              <div id="dwOcrMatchedNames" style="display:none;"></div>
               <div style="color:var(--muted);margin-top:2px;">반영된 건수는 위 카드에서 추가하거나 1건 빼기로 조정할 수 있습니다.</div>
             </div>
           </div>
@@ -490,10 +490,13 @@
         ]
       };
 
-      const STOP_WORDS = new Set([
-        "발신", "수신", "부재중", "통화", "통화중", "모바일", "휴대폰", "직장", "집전화",
-        "오전", "오후", "오늘", "어제", "최근", "기록", "연락처", "번호", "추가", "수정",
-        "취소", "완료", "확인", "삭제", "전화를", "걸기", "받기", "음성", "영상", "페이스톡"
+      const OCR_STOP_WORDS = new Set([
+        "편집", "모두", "부재중", "전화", "최근", "통화", "즐겨찾기", "연락처", "키패드",
+        "음성", "사서함", "휴대전화", "휴대전뇌", "전화번호", "대한민국", "어제", "오늘",
+        "월요일", "화요일", "수요일", "목요일", "금요일", "토요일", "일요일", "오전", "오후",
+        "집", "직장", "모바일", "기타", "정보", "취소", "완료", "삭제", "추가",
+        "the", "or", "and", "to", "of", "in", "on", "for", "is", "it", "my", "he", "be",
+        "des", "thee", "fa", "xx", "oo", "xk", "jlo", "mae", "hams", "bes", "sais", "ola"
       ]);
 
       let quoteOffset = 0, isSampleMode = false;
@@ -548,26 +551,48 @@
         const idx = ((dayIdx + quoteOffset) % list.length + list.length) % list.length;
         return { label, quote: list[idx], index: idx + 1, total: list.length };
       }
+      function normalizeKoreanName(raw) {
+        return String(raw || "")
+          .replace(/^[ㄱ-ㅎㅏ-ㅣa-zA-Z0-9._\-\s]+/, "")
+          .replace(/\s+/g, "")
+          .trim();
+      }
       function extractUniquePeopleKeys(rawText) {
         const keys = [];
-        const text = rawText || "";
-        const phoneMatches = text.match(/0\d{1,2}[-.\s]?\d{3,4}[-.\s]?\d{4}/g) || [];
-        phoneMatches.forEach(p => {
-          const norm = p.replace(/[^0-9]/g, "");
-          if (norm.length >= 9) keys.push("TEL:" + norm);
-        });
-        text.split(/\r?\n/).forEach(line => {
-          const cleaned = line
-            .replace(/0\d{1,2}[-.\s]?\d{3,4}[-.\s]?\d{4}/g, " ")
-            .replace(/\d{1,2}:\d{2}(:\d{2})?/g, " ")
-            .replace(/[^\p{L}\s]/gu, " ");
-          cleaned.split(/\s+/).filter(Boolean).forEach(tok => {
-            if (STOP_WORDS.has(tok)) return;
-            if (/^[가-힣]{2,4}$/.test(tok)) keys.push("NAME:" + tok);
-            else if (/^[A-Za-z]{2,15}$/.test(tok)) keys.push("NAME:" + tok.toLowerCase());
+        const lines = String(rawText || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        lines.forEach(line => {
+          const phones = line.match(/01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}/g) || [];
+          const hasPhone = phones.length > 0;
+          phones.forEach(p => {
+            const digits = p.replace(/[^0-9]/g, "");
+            if (digits.length >= 10) keys.push("TEL:" + digits);
           });
+          if (!hasPhone) {
+            if (/(?:휴대전화|휴대전뇌|전화번호|대한민국|부재중|최근\s*통화|음성\s*사서함)/.test(line)) return;
+            const candidate = normalizeKoreanName(line).toLowerCase();
+            if (!candidate || OCR_STOP_WORDS.has(candidate)) return;
+            if (/^[가-힣]{2,4}$/.test(candidate)) keys.push("NAME:" + candidate);
+          }
         });
         return keys;
+      }
+      function ensureTesseractLoaded() {
+        if (window.Tesseract) return Promise.resolve(window.Tesseract);
+        return new Promise((resolve, reject) => {
+          const existing = document.querySelector('script[data-dw-tesseract="1"]');
+          if (existing) {
+            existing.addEventListener("load", () => resolve(window.Tesseract));
+            existing.addEventListener("error", () => reject(new Error("OCR 스크립트 로드 실패")));
+            return;
+          }
+          const sc = document.createElement("script");
+          sc.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+          sc.async = true;
+          sc.dataset.dwTesseract = "1";
+          sc.onload = () => window.Tesseract ? resolve(window.Tesseract) : reject(new Error("OCR 로드 실패"));
+          sc.onerror = () => reject(new Error("OCR 네트워크 오류"));
+          document.head.appendChild(sc);
+        });
       }
             function showToast(msg) {
         const t = document.getElementById("toast");
@@ -617,69 +642,77 @@
         }
         seenPeopleSet = new Set();
         ocrAddedCount = 0;
-        document.getElementById("dwOcrThumbList").innerHTML = "";
-        document.getElementById("dwOcrPreviewWrap").style.display = "none";
-        document.getElementById("dwOcrMatchedNames").textContent = "";
-        document.getElementById("dwOcrStatus").textContent = "중복 기록이 초기화되었습니다.";
+        const thumbList = document.getElementById("dwOcrThumbList");
+        const previewWrap = document.getElementById("dwOcrPreviewWrap");
+        const matchedNamesEl = document.getElementById("dwOcrMatchedNames");
+        const statusEl = document.getElementById("dwOcrStatus");
+        if (thumbList) thumbList.innerHTML = "";
+        if (previewWrap) previewWrap.style.display = "none";
+        if (matchedNamesEl) { matchedNamesEl.textContent = ""; matchedNamesEl.style.display = "none"; }
+        if (statusEl) statusEl.textContent = "중복 기록이 초기화되었습니다.";
         renderAll();
       };
 
       window.handleDwCallCapture = async function (inputEl) {
-        const files = Array.from(inputEl.files || []);
+        const files = Array.from((inputEl && inputEl.files) || []);
         if (!files.length) return;
         const statusEl = document.getElementById("dwOcrStatus");
-        const wrap = document.getElementById("dwOcrPreviewWrap");
-        const thumbs = document.getElementById("dwOcrThumbList");
-        const det = document.getElementById("dwOcrDetectedText");
-        const namesEl = document.getElementById("dwOcrMatchedNames");
-        wrap.style.display = "flex";
-        thumbs.innerHTML = "";
-        files.forEach(file => {
-          const img = document.createElement("img");
-          img.alt = file.name;
-          const reader = new FileReader();
-          reader.onload = e => { img.src = e.target.result; };
-          reader.readAsDataURL(file);
-          thumbs.appendChild(img);
-        });
-        let added = 0;
-        const addedLabels = [], dupLabels = [];
+        const previewWrap = document.getElementById("dwOcrPreviewWrap");
+        const thumbList = document.getElementById("dwOcrThumbList");
+        const detectedEl = document.getElementById("dwOcrDetectedText");
+        const matchedNamesEl = document.getElementById("dwOcrMatchedNames");
+
+        if (matchedNamesEl) { matchedNamesEl.textContent = ""; matchedNamesEl.style.display = "none"; }
+        if (previewWrap) previewWrap.style.display = "flex";
+        if (thumbList) {
+          thumbList.innerHTML = "";
+          files.forEach(file => {
+            const img = document.createElement("img");
+            img.alt = file.name;
+            const reader = new FileReader();
+            reader.onload = e => { img.src = e.target.result; };
+            reader.readAsDataURL(file);
+            thumbList.appendChild(img);
+          });
+        }
+
+        let newlyAddedPeopleCount = 0;
         try {
-          if (!window.Tesseract) {
-            await new Promise((res, rej) => {
-              const sc = document.createElement("script");
-              sc.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
-              sc.onload = res; sc.onerror = () => rej(new Error("OCR 로드 실패"));
-              document.head.appendChild(sc);
-            });
-          }
+          const tesseractLib = await ensureTesseractLoaded();
           for (let i = 0; i < files.length; i++) {
-            statusEl.textContent = `캡처 분석 중 (${i + 1}/${files.length})...`;
-            const { data } = await window.Tesseract.recognize(files[i], "kor+eng");
-            const uniqueKeys = Array.from(new Set(extractUniquePeopleKeys((data && data.text) || "")));
-            uniqueKeys.forEach(key => {
-              const label = key.replace(/^(TEL:|NAME:)/, "");
-              if (seenPeopleSet.has(key)) dupLabels.push(label);
-              else { seenPeopleSet.add(key); added += 1; addedLabels.push(label); }
+            if (statusEl) statusEl.textContent = `캡처 분석 중 (${i + 1}/${files.length}장)...`;
+            if (detectedEl) detectedEl.textContent = `문자 인식 진행 중 (${i + 1}/${files.length}장)...`;
+            const result = await tesseractLib.recognize(files[i], "kor+eng");
+            const rawText = (result && result.data && result.data.text) || "";
+            const uniqueInFile = Array.from(new Set(extractUniquePeopleKeys(rawText)));
+            uniqueInFile.forEach(key => {
+              if (!seenPeopleSet.has(key)) {
+                seenPeopleSet.add(key);
+                newlyAddedPeopleCount += 1;
+              }
             });
           }
-          if (added > 0) {
+
+          if (newlyAddedPeopleCount > 0) {
             mutateState(s => {
               const r = getRec(selectedDateKey, s);
-              r.call += added;
+              r.call += newlyAddedPeopleCount;
               s.records[selectedDateKey] = r;
             });
-            ocrAddedCount += added;
+            ocrAddedCount += newlyAddedPeopleCount;
           }
           renderAll();
-          statusEl.textContent = `${files.length}장 분석 완료 · 신규 고유 인원 ${added}명 반영`;
-          det.textContent = `이번 반영: +${added}인 (${added * 3}점) · 누적 인식 ${seenPeopleSet.size}인`;
-          namesEl.textContent = `인식(중복 제외): ${addedLabels.length ? addedLabels.join(", ") : "없음"}` +
-            (dupLabels.length ? ` | 동명이인/중복 제외: ${Array.from(new Set(dupLabels)).join(", ")}` : "");
+
+          if (statusEl) statusEl.textContent = `${files.length}장 분석 완료 · 중복 제외 총 ${seenPeopleSet.size}명 등록`;
+          if (detectedEl) {
+            detectedEl.textContent = `이번 추가 +${newlyAddedPeopleCount}명 (${newlyAddedPeopleCount * 3}점) · 중복 제외 총 ${seenPeopleSet.size}명 등록`;
+          }
         } catch (err) {
-          statusEl.textContent = "자동 인식 실패 — 전화 카드를 눌러 추가해 주세요.";
-          det.textContent = err.message || "인식 오류";
-        } finally { inputEl.value = ""; }
+          if (statusEl) statusEl.textContent = "자동 인식 실패 — 전화 통화 카드에서 직접 건수를 조정해 주세요.";
+          if (detectedEl) detectedEl.textContent = (err && err.message) ? err.message : "인식 오류";
+        } finally {
+          if (inputEl) inputEl.value = "";
+        }
       };
 
       function getWeekKeys(baseKey) {
@@ -776,191 +809,7 @@
           saveState(); renderAll(); showToast("복원 완료");
         } catch (e) { showToast("백업 코드를 확인해 주세요"); }
       };
-            const OCR_STOP_WORDS = new Set([
-        "편집", "모두", "부재중", "전화", "최근", "통화", "즐겨찾기", "연락처", "키패드",
-        "음성", "사서함", "휴대전화", "휴대전뇌", "전화번호", "대한민국", "어제", "오늘",
-        "월요일", "화요일", "수요일", "목요일", "금요일", "토요일", "일요일", "오전", "오후",
-        "집", "직장", "모바일", "기타", "정보", "취소", "완료", "삭제", "추가",
-        "the", "or", "and", "to", "of", "in", "on", "for", "is", "it", "my", "he", "be",
-        "des", "thee", "fa", "xx", "oo", "xk", "jlo", "mae", "hams", "bes", "sais", "ola"
-      ]);
 
-      let seenPeopleSet = new Set();
-      let ocrAddedCount = 0;
-
-      function normalizeKoreanName(raw) {
-        return String(raw || "")
-          .replace(/^[ㄱ-ㅎㅏ-ㅣa-zA-Z0-9._\-\s]+/, "")
-          .replace(/\s+/g, "")
-          .trim();
-      }
-
-      function extractUniquePeopleKeys(rawText) {
-        const keys = [];
-        const lines = String(rawText || "")
-          .split(/\r?\n/)
-          .map(function (line) { return line.trim(); })
-          .filter(Boolean);
-
-        lines.forEach(function (line) {
-          const phones = line.match(/01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}/g) || [];
-          const hasPhone = phones.length > 0;
-
-          phones.forEach(function (p) {
-            const digits = p.replace(/[^0-9]/g, "");
-            if (digits.length >= 10) {
-              keys.push("TEL:" + digits);
-            }
-          });
-
-          if (!hasPhone) {
-            if (/(?:휴대전화|휴대전뇌|전화번호|대한민국|부재중|최근\s*통화|음성\s*사서함)/.test(line)) {
-              return;
-            }
-            const candidate = normalizeKoreanName(line).toLowerCase();
-            if (!candidate || OCR_STOP_WORDS.has(candidate)) {
-              return;
-            }
-            if (/^[가-힣]{2,4}$/.test(candidate)) {
-              keys.push("NAME:" + candidate);
-            }
-          }
-        });
-
-        return keys;
-      }
-
-      function ensureTesseractLoaded() {
-        if (window.Tesseract) {
-          return Promise.resolve(window.Tesseract);
-        }
-        return new Promise(function (resolve, reject) {
-          const existing = document.querySelector('script[data-dw-tesseract="1"]');
-          if (existing) {
-            existing.addEventListener("load", function () { resolve(window.Tesseract); });
-            existing.addEventListener("error", function () { reject(new Error("OCR 스크립트 로드 실패")); });
-            return;
-          }
-          const script = document.createElement("script");
-          script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
-          script.async = true;
-          script.dataset.dwTesseract = "1";
-          script.onload = function () {
-            if (window.Tesseract) resolve(window.Tesseract);
-            else reject(new Error("OCR 객체를 찾지 못했습니다."));
-          };
-          script.onerror = function () {
-            reject(new Error("OCR 라이브러리를 불러오지 못했습니다."));
-          };
-          document.head.appendChild(script);
-        });
-      }
-
-      window.resetDwOcrDedup = function () {
-        if (ocrAddedCount > 0) {
-          mutateState(function (s) {
-            const r = getRec(selectedDateKey, s);
-            r.call = Math.max(0, r.call - ocrAddedCount);
-            s.records[selectedDateKey] = r;
-          });
-        }
-        seenPeopleSet = new Set();
-        ocrAddedCount = 0;
-
-        const thumbList = document.getElementById("dwOcrThumbList");
-        const previewWrap = document.getElementById("dwOcrPreviewWrap");
-        const matchedNamesEl = document.getElementById("dwOcrMatchedNames");
-        const statusEl = document.getElementById("dwOcrStatus");
-
-        if (thumbList) thumbList.innerHTML = "";
-        if (previewWrap) previewWrap.style.display = "none";
-        if (matchedNamesEl) {
-          matchedNamesEl.textContent = "";
-          matchedNamesEl.style.display = "none";
-        }
-        if (statusEl) {
-          statusEl.textContent = "중복 기록이 초기화되었습니다.";
-        }
-        renderAll();
-      };
-
-      window.handleDwCallCapture = async function (inputEl) {
-        const files = Array.from((inputEl && inputEl.files) || []);
-        if (!files.length) return;
-
-        const statusEl = document.getElementById("dwOcrStatus");
-        const previewWrap = document.getElementById("dwOcrPreviewWrap");
-        const thumbList = document.getElementById("dwOcrThumbList");
-        const detectedEl = document.getElementById("dwOcrDetectedText");
-        const matchedNamesEl = document.getElementById("dwOcrMatchedNames");
-
-        if (matchedNamesEl) {
-          matchedNamesEl.textContent = "";
-          matchedNamesEl.style.display = "none";
-        }
-        if (previewWrap) previewWrap.style.display = "flex";
-        if (thumbList) {
-          thumbList.innerHTML = "";
-          files.forEach(function (file) {
-            const img = document.createElement("img");
-            img.alt = file.name;
-            img.style.cssText = "width:44px;height:62px;object-fit:cover;border-radius:6px;border:1px solid #cbd5cf;";
-            const reader = new FileReader();
-            reader.onload = function (e) {
-              img.src = e.target.result;
-            };
-            reader.readAsDataURL(file);
-            thumbList.appendChild(img);
-          });
-        }
-
-        let newlyAddedPeopleCount = 0;
-
-        try {
-          const tesseractLib = await ensureTesseractLoaded();
-
-          for (let i = 0; i < files.length; i++) {
-            const file = files[i];
-            if (statusEl) statusEl.textContent = "캡처 분석 중 (" + (i + 1) + "/" + files.length + "장)...";
-            if (detectedEl) detectedEl.textContent = "문자 인식 진행 중 (" + (i + 1) + "/" + files.length + "장)...";
-
-            const result = await tesseractLib.recognize(file, "kor+eng");
-            const rawText = (result && result.data && result.data.text) || "";
-            const uniqueInFile = Array.from(new Set(extractUniquePeopleKeys(rawText)));
-
-            uniqueInFile.forEach(function (key) {
-              if (!seenPeopleSet.has(key)) {
-                seenPeopleSet.add(key);
-                newlyAddedPeopleCount += 1;
-              }
-            });
-          }
-
-          if (newlyAddedPeopleCount > 0) {
-            mutateState(function (s) {
-              const r = getRec(selectedDateKey, s);
-              r.call += newlyAddedPeopleCount;
-              s.records[selectedDateKey] = r;
-            });
-            ocrAddedCount += newlyAddedPeopleCount;
-          }
-
-          renderAll();
-
-          if (statusEl) {
-            statusEl.textContent = files.length + "장 분석 완료 · 중복 제외 총 " + seenPeopleSet.size + "명 등록";
-          }
-          if (detectedEl) {
-            detectedEl.textContent =
-              "이번 추가 +" + newlyAddedPeopleCount + "명 (" + (newlyAddedPeopleCount * 3) + "점) · 중복 제외 총 " + seenPeopleSet.size + "명 등록";
-          }
-        } catch (err) {
-          if (statusEl) statusEl.textContent = "자동 인식 실패 — 전화 통화 카드에서 직접 건수를 조정해 주세요.";
-          if (detectedEl) detectedEl.textContent = (err && err.message) ? err.message : "인식 오류";
-        } finally {
-          if (inputEl) inputEl.value = "";
-        }
-      };
       function renderAll() {
         const st = getActiveState(), r = getRec(selectedDateKey, st), total = getScore(r), goal = st.goal || 30;
         document.getElementById("currentDateLabel").textContent = formatKoreanDate(selectedDateKey);
