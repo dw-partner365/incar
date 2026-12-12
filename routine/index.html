@@ -68,6 +68,7 @@
     .card-title { margin: 0; font-size: 15px; font-weight: 800; color: var(--navy); }
     .pill { font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 999px; background: var(--blue-soft); color: var(--blue); }
     .score-hero { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 10px; }
+
     .score-num { font-size: 40px; font-weight: 900; line-height: 1; color: var(--navy); }
     .score-unit { font-size: 15px; font-weight: 700; color: var(--muted); }
     .progress-track { width: 100%; height: 10px; background: #E2E8F0; border-radius: 999px; overflow: hidden; margin-bottom: 8px; }
@@ -97,9 +98,14 @@
       background: #fff; color: #475569; font-size: 11px; font-weight: 800; cursor: pointer;
     }
     .ocr-box { padding: 12px; background: #F8FAFC; border: 1px dashed #93C5FD; border-radius: 14px; margin-top: 10px; }
-    .ocr-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .ocr-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
     .ocr-title { font-size: 12.5px; font-weight: 800; color: var(--navy); }
-    .ocr-status { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .ocr-status { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+    .ocr-btns { display: flex; gap: 6px; align-items: center; }
+    .ocr-reset-btn {
+      padding: 6px 9px; border-radius: 8px; border: 1px solid #CBD5E1;
+      background: #fff; color: var(--navy); font-size: 11px; font-weight: 700; cursor: pointer;
+    }
     .ocr-upload-btn {
       padding: 7px 11px; border-radius: 8px; background: var(--navy);
       color: #fff; font-size: 11.5px; font-weight: 800; cursor: pointer; white-space: nowrap;
@@ -108,8 +114,9 @@
       margin-top: 8px; padding: 7px 9px; border-radius: 8px;
       background: var(--blue-soft); color: #1E3A8A; font-size: 11px; line-height: 1.4;
     }
-    .ocr-preview { display: none; align-items: center; gap: 10px; margin-top: 9px; }
-    .ocr-preview img { width: 48px; height: 68px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); }
+    .ocr-preview { display: none; flex-direction: column; gap: 7px; margin-top: 9px; }
+    .ocr-thumbs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .ocr-thumbs img { width: 44px; height: 62px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); }
     .quote-card {
       background: var(--card); border-radius: 18px; padding: 15px 16px;
       margin-bottom: 12px; box-shadow: var(--shadow); border: 1px solid var(--line); border-left: 4px solid var(--navy);
@@ -206,7 +213,7 @@
         <button type="button" class="sample-chip" id="sampleToggleBtn" onclick="toggleSampleData()">예시 데이터 OFF</button>
       </div>
       <h1 class="header-title">오늘 내 활동 점수는 몇 점인가?</h1>
-      <p class="header-sub">1-3-5 원터치 · 통화 캡처 OCR · 구간별 마무리 명언</p>
+      <p class="header-sub">1-3-5 원터치 · 다중 통화 OCR · 30/70 마무리 명언</p>
     </header>
 
     <div class="date-bar">
@@ -234,9 +241,9 @@
           <span id="todayRemainText">남은 30점</span>
         </div>
         <div class="preset-grid">
-          <button type="button" class="preset-btn active" data-goal="30" onclick="setGoal(30)"><span class="preset-name">1구간</span><span class="preset-pts">30점</span></button>
+          <button type="button" class="preset-btn active" data-goal="30" onclick="setGoal(30)"><span class="preset-name">기본 목표</span><span class="preset-pts">30점</span></button>
           <button type="button" class="preset-btn" data-goal="50" onclick="setGoal(50)"><span class="preset-name">2구간</span><span class="preset-pts">50점</span></button>
-          <button type="button" class="preset-btn" data-goal="70" onclick="setGoal(70)"><span class="preset-name">3구간</span><span class="preset-pts">70점</span></button>
+          <button type="button" class="preset-btn" data-goal="70" onclick="setGoal(70)"><span class="preset-name">최고 구간</span><span class="preset-pts">70점</span></button>
           <button type="button" class="preset-btn" data-goal="80" onclick="setGoal(80)"><span class="preset-name">돌파</span><span class="preset-pts">80점</span></button>
         </div>
       </div>
@@ -264,23 +271,27 @@
           </div>
         </div>
 
-        <div class="ocr-box">
+        <div class="ocr-box" id="dwCallOcrBox">
           <div class="ocr-head">
-            <div>
-              <div class="ocr-title">통화 내역 캡처 자동 인식 (3점/건)</div>
-              <div class="ocr-status" id="dwOcrStatus">스크린샷을 올리면 인식된 통화 건수를 전화 카운트에 반영합니다.</div>
+            <div style="flex:1;min-width:180px;">
+              <div class="ocr-title">통화 내역 캡처 자동 인식 (3점/인 · 다중 선택)</div>
+              <div class="ocr-status" id="dwOcrStatus">스크린샷 여러 장을 올리면 동명이인·동일 번호를 1인으로 합산합니다.</div>
             </div>
-            <label class="ocr-upload-btn">
-              캡처 첨부
-              <input id="dwCallCaptureInput" type="file" accept="image/*" style="display:none;" onchange="handleDwCallCapture(this)">
-            </label>
+            <div class="ocr-btns">
+              <button type="button" class="ocr-reset-btn" onclick="resetDwOcrDedup()">중복기록 초기화</button>
+              <label class="ocr-upload-btn">
+                캡처 다중 첨부
+                <input id="dwCallCaptureInput" type="file" accept="image/*" multiple style="display:none;" onchange="handleDwCallCapture(this)">
+              </label>
+            </div>
           </div>
-          <div class="ocr-note"><strong>유의사항:</strong> 첨부 시 저장되어 있는 번호만 저장됩니다. 이외의 연락은 따로 기입 바랍니다.</div>
+          <div class="ocr-note"><strong>유의사항:</strong> 첨부 시 저장되어 있는 번호만 저장됩니다. 이외의 연락은 따로 기입 바랍니다. (동명이인·동일 번호는 1인으로 집계)</div>
           <div class="ocr-preview" id="dwOcrPreviewWrap">
-            <img id="dwOcrPreviewImg" alt="통화 내역 캡처 미리보기">
+            <div class="ocr-thumbs" id="dwOcrThumbList"></div>
             <div style="font-size:11.5px;line-height:1.4;color:var(--navy);">
               <div id="dwOcrDetectedText" style="font-weight:800;">인식 대기 중...</div>
-              <div style="color:var(--muted);">반영된 건수는 위 카드에서 추가하거나 1건 빼기로 조정할 수 있습니다.</div>
+              <div id="dwOcrMatchedNames" style="color:var(--ok);font-size:11px;margin-top:2px;"></div>
+              <div style="color:var(--muted);margin-top:2px;">반영된 건수는 위 카드에서 추가하거나 1건 빼기로 조정할 수 있습니다.</div>
             </div>
           </div>
         </div>
@@ -289,7 +300,7 @@
 
       <div class="quote-card" id="dwQuoteBox">
         <div class="quote-top">
-          <span class="quote-tier" id="dwTierLabel">[30점 미만 · 1구간 명언]</span>
+          <span class="quote-tier" id="dwTierLabel">[30점 미만 · 각성과 성찰]</span>
           <button type="button" class="quote-cycle-btn" onclick="cycleDwQuote()">다른 명언 보기</button>
         </div>
         <p class="quote-body" id="dwQuoteText"></p>
@@ -376,42 +387,15 @@
   </nav>
 
   <div class="toast" id="toast"></div>
-    <script>
-    (function () {
-      const STORAGE_KEY = "incar_activity_routine_135_v2";
-      const SAMPLE_KEY = "incar_activity_routine_135_sample_v2";
-      const QUOTES = {
-        under30: [
-          "성공은 우연이 아니라, 아무도 보지 않을 때 쌓아 올린 태도의 총합이다.",
-          "바람이 불지 않을 때 노를 젓는 사람만이, 바람이 불 때 돛을 올릴 자격이 있다.",
-          "변명은 순간의 자존심을 지켜주지만, 결국 인생의 주도권을 빼앗아 간다.",
-          "통제할 수 있는 통화 한 번과 만남 한 번이 흐름을 바꾼다.",
-          "30점을 향해 첫 점수를 올리는 지금이 가장 중요한 출발점이다."
-        ],
-        tier30to49: [
-          "30점의 기준선을 넘긴 오늘, 작은 움직임이 단단한 리듬으로 바뀌고 있다.",
-          "물방울이 바위를 뚫는 것은 힘이 세서가 아니라, 멈추지 않고 같은 자리를 두드리기 때문이다.",
-          "꾸준함은 평범한 사람을 비범한 경지로 이끌어 주는 가장 조용하고 강력한 힘이다.",
-          "30점을 넘어선 발걸음이 이제 50점 고지를 향해 나아가고 있다.",
-          "흔들리지 않는 루틴이 쌓일 때 결과는 자연스럽게 뒤따른다."
-        ],
-        tier50to69: [
-          "50점 고지를 넘어선 오늘, 당신의 행동 밀도가 주변의 공기를 바꾸고 있다.",
-          "움직인 만큼 확률이 쌓이고, 확률이 쌓인 만큼 성과가 따라온다.",
-          "50점을 넘긴 오늘, 이제 70점 최고 구간까지 손에 닿았다.",
-          "남들이 망설일 때 한 번 더 통화하고 한 번 더 만난 오늘이 차이를 만든다.",
-          "단단한 루틴 위에서 성과는 우연이 아니라 필연이 된다."
-        ],
-        tier70plus: [
-          "70점 이상 최고 구간 달성! 압도적인 실행력이 그 어떤 재능보다 눈부시다.",
-          "세상은 언제나 말로 설명하는 사람이 아니라, 행동으로 증명하는 사람의 편에 선다.",
-          "자신의 기준을 타협하지 않고 끝까지 밀어붙인 하루는, 스스로를 빛나게 하는 훈장이 된다.",
-          "압도적인 양이 질적인 변화를 이끌어낸다는 진리를 오늘 증명했다.",
-          "70점의 벽을 넘어선 오늘의 기준이 내일의 성과를 만든다."
-        ]
-      };
+
+      const STOP_WORDS = new Set([
+        "발신", "수신", "부재중", "통화", "통화중", "모바일", "휴대폰", "직장", "집전화",
+        "오전", "오후", "오늘", "어제", "최근", "기록", "연락처", "번호", "추가", "수정",
+        "취소", "완료", "확인", "삭제", "전화를", "걸기", "받기", "음성", "영상", "페이스톡"
+      ]);
 
       let quoteOffset = 0, isSampleMode = false;
+      let seenPeopleSet = new Set(), ocrAddedCount = 0;
       let state = loadState();
       let selectedDateKey = toDateKey(new Date());
       let calYear = new Date().getFullYear(), calMonth = new Date().getMonth();
@@ -455,12 +439,33 @@
       }
       function getScore(r) { return r.kakao * 1 + r.call * 3 + r.meet * 5; }
       function getQuoteObj(score) {
-        const key = score < 30 ? "under30" : score < 50 ? "tier30to49" : score < 70 ? "tier50to69" : "tier70plus";
-        const label = score < 30 ? "[30점 미만 · 1구간 명언]" : score < 50 ? "[30~49점 · 2구간 명언]" : score < 70 ? "[50~69점 · 3구간 명언]" : "[70점 이상 · 최고 구간 명언]";
-        const list = QUOTES[key];
+        const key = score < 30 ? "low" : score < 70 ? "mid" : "high";
+        const label = score < 30 ? "[30점 미만 · 각성과 성찰]" : score < 70 ? "[30~69점 · 과정의 가치와 도약]" : "[70점 이상 · 압도적 성취와 자부심]";
+        const list = DW_QUOTES[key];
         const dayIdx = Math.floor((new Date() - new Date(new Date().getFullYear(), 0, 0)) / 86400000);
         const idx = ((dayIdx + quoteOffset) % list.length + list.length) % list.length;
-        return { label, quote: list[idx] };
+        return { label, quote: list[idx], index: idx + 1, total: list.length };
+      }
+      function extractUniquePeopleKeys(rawText) {
+        const keys = [];
+        const text = rawText || "";
+        const phoneMatches = text.match(/0\d{1,2}[-.\s]?\d{3,4}[-.\s]?\d{4}/g) || [];
+        phoneMatches.forEach(p => {
+          const norm = p.replace(/[^0-9]/g, "");
+          if (norm.length >= 9) keys.push("TEL:" + norm);
+        });
+        text.split(/\r?\n/).forEach(line => {
+          const cleaned = line
+            .replace(/0\d{1,2}[-.\s]?\d{3,4}[-.\s]?\d{4}/g, " ")
+            .replace(/\d{1,2}:\d{2}(:\d{2})?/g, " ")
+            .replace(/[^\p{L}\s]/gu, " ");
+          cleaned.split(/\s+/).filter(Boolean).forEach(tok => {
+            if (STOP_WORDS.has(tok)) return;
+            if (/^[가-힣]{2,4}$/.test(tok)) keys.push("NAME:" + tok);
+            else if (/^[A-Za-z]{2,15}$/.test(tok)) keys.push("NAME:" + tok.toLowerCase());
+          });
+        });
+        return keys;
       }
       function showToast(msg) {
         const t = document.getElementById("toast");
@@ -500,17 +505,43 @@
       };
       window.toggleAcc = function (btn) { btn.parentElement.classList.toggle("open"); };
 
+      window.resetDwOcrDedup = function () {
+        if (ocrAddedCount > 0) {
+          mutateState(s => {
+            const r = getRec(selectedDateKey, s);
+            r.call = Math.max(0, r.call - ocrAddedCount);
+            s.records[selectedDateKey] = r;
+          });
+        }
+        seenPeopleSet = new Set();
+        ocrAddedCount = 0;
+        document.getElementById("dwOcrThumbList").innerHTML = "";
+        document.getElementById("dwOcrPreviewWrap").style.display = "none";
+        document.getElementById("dwOcrMatchedNames").textContent = "";
+        document.getElementById("dwOcrStatus").textContent = "중복 기록이 초기화되었습니다.";
+        renderAll();
+      };
+
       window.handleDwCallCapture = async function (inputEl) {
-        const file = inputEl.files && inputEl.files[0];
-        if (!file) return;
+        const files = Array.from(inputEl.files || []);
+        if (!files.length) return;
         const statusEl = document.getElementById("dwOcrStatus");
         const wrap = document.getElementById("dwOcrPreviewWrap");
-        const img = document.getElementById("dwOcrPreviewImg");
+        const thumbs = document.getElementById("dwOcrThumbList");
         const det = document.getElementById("dwOcrDetectedText");
-        const reader = new FileReader();
-        reader.onload = e => { img.src = e.target.result; wrap.style.display = "flex"; };
-        reader.readAsDataURL(file);
-        statusEl.textContent = "통화 캡처 인식 중...";
+        const namesEl = document.getElementById("dwOcrMatchedNames");
+        wrap.style.display = "flex";
+        thumbs.innerHTML = "";
+        files.forEach(file => {
+          const img = document.createElement("img");
+          img.alt = file.name;
+          const reader = new FileReader();
+          reader.onload = e => { img.src = e.target.result; };
+          reader.readAsDataURL(file);
+          thumbs.appendChild(img);
+        });
+        let added = 0;
+        const addedLabels = [], dupLabels = [];
         try {
           if (!window.Tesseract) {
             await new Promise((res, rej) => {
@@ -520,14 +551,29 @@
               document.head.appendChild(sc);
             });
           }
-          const { data } = await window.Tesseract.recognize(file, "kor+eng");
-          const lines = (data.text || "").split(/\r?\n/).map(x => x.trim()).filter(x => x.length >= 2);
-          const hits = lines.filter(l => /(발신|수신|부재중|통화|전화를|모바일|오전|오후|\d{1,2}:\d{2}|010[-.\s]?\d{3,4}|[가-힣]{2,4})/i.test(l));
-          const cnt = Math.min(hits.length || (lines.length ? 1 : 0), 50);
-          mutateState(s => { const r = getRec(selectedDateKey, s); r.call += cnt; s.records[selectedDateKey] = r; });
+          for (let i = 0; i < files.length; i++) {
+            statusEl.textContent = `캡처 분석 중 (${i + 1}/${files.length})...`;
+            const { data } = await window.Tesseract.recognize(files[i], "kor+eng");
+            const uniqueKeys = Array.from(new Set(extractUniquePeopleKeys((data && data.text) || "")));
+            uniqueKeys.forEach(key => {
+              const label = key.replace(/^(TEL:|NAME:)/, "");
+              if (seenPeopleSet.has(key)) dupLabels.push(label);
+              else { seenPeopleSet.add(key); added += 1; addedLabels.push(label); }
+            });
+          }
+          if (added > 0) {
+            mutateState(s => {
+              const r = getRec(selectedDateKey, s);
+              r.call += added;
+              s.records[selectedDateKey] = r;
+            });
+            ocrAddedCount += added;
+          }
           renderAll();
-          statusEl.textContent = "인식 완료 및 전화(+3점) 반영됨";
-          det.textContent = `추정 통화 ${cnt}건 반영 (저장 번호 외 연락은 따로 기입 바랍니다.)`;
+          statusEl.textContent = `${files.length}장 분석 완료 · 신규 고유 인원 ${added}명 반영`;
+          det.textContent = `이번 반영: +${added}인 (${added * 3}점) · 누적 인식 ${seenPeopleSet.size}인`;
+          namesEl.textContent = `인식(중복 제외): ${addedLabels.length ? addedLabels.join(", ") : "없음"}` +
+            (dupLabels.length ? ` | 동명이인/중복 제외: ${Array.from(new Set(dupLabels)).join(", ")}` : "");
         } catch (err) {
           statusEl.textContent = "자동 인식 실패 — 전화 카드를 눌러 추가해 주세요.";
           det.textContent = err.message || "인식 오류";
@@ -642,7 +688,7 @@
         document.getElementById("sub135Call").textContent = `${r.call * 3}점`;
         document.getElementById("sub135Meet").textContent = `${r.meet * 5}점`;
         const q = getQuoteObj(total);
-        document.getElementById("dwTierLabel").textContent = q.label;
+        document.getElementById("dwTierLabel").textContent = `${q.label} · #${q.index}/${q.total}`;
         document.getElementById("dwQuoteText").textContent = q.quote;
         if (document.getElementById("view-stats").classList.contains("active")) renderStats();
       }
