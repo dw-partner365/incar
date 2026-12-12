@@ -666,17 +666,17 @@
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => showToast(msg)).catch(() => showToast("복사 완료"));
         else showToast("복사 완료");
       }
-      window.copyTodayReport = function () {
+            window.copyTodayReport = function () {
         const st = getActiveState(), r = getRec(selectedDateKey, st), total = getScore(r), q = getQuoteObj(total);
-        copyTxt(`[인카다이렉트 활동량 공유]\n날짜: ${formatKoreanDate(selectedDateKey)}\n점수: ${total}점 / 목표 ${st.goal}점\n· 카톡·문자(1점): ${r.kakao}건 (${r.kakao}점)\n· 전화 통화(3점): ${r.call}건 (${r.call * 3}점)\n· 대면·상담(5점): ${r.meet}건 (${r.meet * 5}점)\n\n오늘의 마무리 명언 ${q.label}\n"${q.quote}"\n\n[카카오톡 명함]\n인카다이렉트(INCAR DIRECT)`, "오늘 점수 & 명언 복사됨");
+        copyTxt(`[인카다이렉트 활동량 공유]\n날짜: ${formatKoreanDate(selectedDateKey)}\n점수: ${total}점 / 목표 ${st.goal}점\n· 카톡·문자(1점): ${r.kakao}건 (${r.kakao}점)\n· 전화 통화(3점): ${r.call}건 (${r.call * 3}점)\n· 대면·상담(5점): ${r.meet}건 (${r.meet * 5}점)\n\n오늘의 마무리 명언 ${q.label}\n"${q.quote}"`, "오늘 점수 & 명언 복사됨");
       };
       window.copyWeekReport = function () {
         const st = getActiveState(), wk = getWeekKeys(selectedDateKey), names = ["월", "화", "수", "목", "금", "토", "일"];
         let sum = 0; const parts = wk.map((k, i) => { const s = getScore(getRec(k, st)); sum += s; return `${names[i]}:${s}`; });
-        copyTxt(`[인카다이렉트 주간 리포트]\n주간 누적: ${sum}점 (일 평균 ${Math.round(sum / 7)}점)\n${parts.join(" | ")}\n\n[카카오톡 명함]\n인카다이렉트(INCAR DIRECT)`, "주간 리포트 복사됨");
+        copyTxt(`[인카다이렉트 주간 리포트]\n주간 누적: ${sum}점 (일 평균 ${Math.round(sum / 7)}점)\n${parts.join(" | ")}`, "주간 리포트 복사됨");
       };
       window.copySummaryReport = function () {
-        copyTxt(`[인카다이렉트 핵심 마인드셋]\n1. 통제 가능한 활동(카톡·전화·대면)에 집중\n2. 외부 탓보다 내부 점검 및 다음 스케줄 전환\n3. 거절은 다음 기회로 가는 과정\n\n[카카오톡 명함]\n인카다이렉트(INCAR DIRECT)`, "마인드셋 복사됨");
+        copyTxt(`[인카다이렉트 핵심 마인드셋]\n1. 통제 가능한 활동(카톡·전화·대면)에 집중\n2. 외부 탓보다 내부 점검 및 다음 스케줄 전환\n3. 거절은 다음 기회로 가는 과정`, "마인드셋 복사됨");
       };
       window.downloadPng = async function () {
         try {
