@@ -84,16 +84,19 @@
     .act-pts { font-size: 12px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
     .minus-btn { width: 100%; border: 1px solid #CBD5E1; background: #FFFFFF; color: #334155; border-radius: 10px; padding: 6px 0; font-size: 11px; font-weight: 700; cursor: pointer; }
     .minus-btn:active { background: #F1F5F9; }
-    .ocr-box { margin-top: 12px; border: 1px dashed #93C5FD; background: #F8FAFC; border-radius: 14px; padding: 12px; }
-    .ocr-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-    .ocr-title { font-size: 13px; font-weight: 800; color: var(--navy); }
-    .ocr-sub { font-size: 11px; color: var(--muted); font-weight: 600; margin-top: 2px; }
-    .ocr-actions { display: flex; align-items: center; gap: 6px; }
-    .ocr-upload-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 12px; border-radius: 10px; background: var(--navy); color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; border: none; white-space: nowrap; }
-    .ocr-sub-btn { display: inline-flex; align-items: center; justify-content: center; padding: 8px 10px; border-radius: 10px; background: #fff; color: #334155; border: 1px solid #CBD5E1; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; }
-    .ocr-note { margin-top: 8px; font-size: 11px; color: #475569; background: #EFF6FF; border-radius: 8px; padding: 7px 9px; line-height: 1.4; }
-    .ocr-preview-wrap { margin-top: 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .ocr-detected { font-size: 12px; font-weight: 700; color: var(--navy); }
+    .batch-box { margin-top: 12px; border: 1px dashed #93C5FD; background: #F8FAFC; border-radius: 14px; padding: 12px; }
+    .batch-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .batch-title { font-size: 13px; font-weight: 800; color: var(--navy); }
+    .batch-sub { font-size: 11px; color: var(--muted); font-weight: 600; margin-top: 2px; }
+    .batch-sub-btn { display: inline-flex; align-items: center; justify-content: center; padding: 7px 10px; border-radius: 10px; background: #fff; color: #334155; border: 1px solid #CBD5E1; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .batch-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .batch-col { background: #FFFFFF; border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .batch-col-label { font-size: 12px; font-weight: 800; color: var(--navy); display: flex; justify-content: space-between; align-items: center; }
+    .batch-col-pts { font-size: 11px; color: var(--accent); font-weight: 700; }
+    .batch-input { width: 100%; height: 38px; padding: 0 10px; border: 1px solid #CBD5E1; border-radius: 9px; font-size: 14px; font-weight: 800; color: #0F172A; background: #F8FAFC; outline: none; }
+    .batch-input:focus { border-color: var(--accent); background: #FFFFFF; }
+    .batch-apply-btn { width: 100%; height: 36px; border: none; border-radius: 9px; background: var(--navy); color: #fff; font-size: 12px; font-weight: 800; cursor: pointer; }
+    .batch-status-msg { margin-top: 8px; font-size: 11.5px; font-weight: 700; color: var(--navy); background: #EFF6FF; border-radius: 8px; padding: 7px 10px; }
     .reset-day-btn { margin-top: 12px; width: 100%; border: 1px solid var(--line); background: var(--surface-soft); color: var(--muted); border-radius: 12px; padding: 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
     .quote-box { background: linear-gradient(135deg, #0F2342 0%, #1E3A66 100%); color: #fff; border-radius: var(--radius-lg); padding: 16px; }
     .quote-tier { display: inline-block; font-size: 11px; font-weight: 700; color: #93C5FD; background: rgba(255, 255, 255, 0.12); padding: 3px 9px; border-radius: 999px; margin-bottom: 10px; }
@@ -233,26 +236,36 @@
             </div>
           </div>
 
-          <div class="ocr-box">
-            <div class="ocr-head">
+          <div class="batch-box">
+            <div class="batch-head">
               <div>
-                <div class="ocr-title">전화 통화 인원 한 번에 입력 (3점/명)</div>
-                <div class="ocr-sub" id="dwCallBatchStatus">통화한 인원수를 입력하면 3점씩 한 번에 반영됩니다.</div>
+                <div class="batch-title">인원수 한 번에 입력</div>
+                <div class="batch-sub">좌우 각각 입력 후 바로 반영하거나, 엔터로 입력하세요.</div>
               </div>
-              <div class="ocr-actions">
-                <button class="ocr-sub-btn" type="button" onclick="undoLastCallBatch()">방금 추가 취소</button>
+              <button class="batch-sub-btn" type="button" onclick="undoLastBatch()">방금 추가 취소</button>
+            </div>
+
+            <div class="batch-two-col">
+              <div class="batch-col">
+                <div class="batch-col-label">
+                  <span>카톡·문자</span>
+                  <span class="batch-col-pts">1점/명</span>
+                </div>
+                <input id="dwKakaoBatchInput" class="batch-input" type="number" min="1" max="500" inputmode="numeric" placeholder="예: 12" onkeydown="if(event.key==='Enter'){event.preventDefault();applyBatchCount('kakao');}">
+                <button class="batch-apply-btn" type="button" onclick="applyBatchCount('kakao')">카톡·문자 반영</button>
+              </div>
+
+              <div class="batch-col">
+                <div class="batch-col-label">
+                  <span>전화 통화</span>
+                  <span class="batch-col-pts">3점/명</span>
+                </div>
+                <input id="dwCallBatchInput" class="batch-input" type="number" min="1" max="500" inputmode="numeric" placeholder="예: 8" onkeydown="if(event.key==='Enter'){event.preventDefault();applyBatchCount('call');}">
+                <button class="batch-apply-btn" type="button" onclick="applyBatchCount('call')">전화 통화 반영</button>
               </div>
             </div>
-            <div class="ocr-note">
-              예: <strong>8</strong> 입력 시 전화 통화 +8건(+24점) 반영 · 잘못 들어갔으면 위 카드의 <strong>− 1건 빼기</strong>나 터치로 바로 조정할 수 있습니다.
-            </div>
-            <div style="display:flex; gap:8px; margin-top:10px; align-items:center;">
-              <input id="dwCallBatchInput" type="number" min="1" max="200" inputmode="numeric" placeholder="인원수 입력 (예: 8)" style="flex:1; height:42px; padding:0 12px; border:1px solid #cbd5e1; border-radius:10px; font-size:15px; font-weight:700; color:#0f172a; background:#ffffff; outline:none;" onkeydown="if(event.key==='Enter'){event.preventDefault();applyCallBatchCount();}">
-              <button class="ocr-upload-btn" type="button" onclick="applyCallBatchCount()">한 번에 반영</button>
-            </div>
-            <div class="ocr-preview-wrap" id="dwCallBatchResultWrap" style="display:none; margin-top:10px;">
-              <div class="ocr-detected" id="dwCallBatchResultText"></div>
-            </div>
+
+            <div class="batch-status-msg" id="dwBatchStatusMsg">최근 반영 내역이 여기에 표시됩니다.</div>
           </div>
 
           <button class="reset-day-btn" type="button" onclick="resetSelectedDate()">선택한 날짜 점수 초기화</button>
@@ -434,7 +447,7 @@
           "묵묵히 제 길을 걷는 사람의 뒷모습에는, 그 어떤 화려한 말보다 깊은 울림이 있다.",
           "오늘 당신이 지켜낸 기준선이, 70점이라는 더 높은 고지로 도약할 수 있는 발판이 된다."
         ],
-                high: [
+        high: [
           "압도적인 실행력은 그 어떤 재능보다 눈부시며, 그 어떤 변명보다 강력한 설득력을 갖는다.",
           "스스로 세운 한계를 넘어선 사람만이 누릴 수 있는 고요하고 단단한 자부심이 오늘 당신의 것이다.",
           "세상은 언제나 말로 설명하는 사람이 아니라, 행동으로 증명하는 사람의 편에 선다.",
@@ -468,7 +481,7 @@
         ]
       };
 
-      let quoteOffset = 0, isSampleMode = false, lastCallBatchCount = 0;
+      let quoteOffset = 0, isSampleMode = false, lastBatchAction = null;
       let state = loadState();
       let selectedDateKey = toDateKey(new Date());
       let calYear = new Date().getFullYear(), calMonth = new Date().getMonth();
@@ -557,59 +570,54 @@
       };
       window.toggleAcc = function (btn) { btn.parentElement.classList.toggle("open"); };
 
-      window.applyCallBatchCount = function () {
-        const inputEl = document.getElementById("dwCallBatchInput");
-        const resultWrap = document.getElementById("dwCallBatchResultWrap");
-        const resultText = document.getElementById("dwCallBatchResultText");
-        const statusEl = document.getElementById("dwCallBatchStatus");
+      window.applyBatchCount = function (field) {
+        const isKakao = field === "kakao";
+        const inputEl = document.getElementById(isKakao ? "dwKakaoBatchInput" : "dwCallBatchInput");
+        const statusEl = document.getElementById("dwBatchStatusMsg");
+        const unitPt = isKakao ? 1 : 3;
+        const label = isKakao ? "카톡·문자" : "전화 통화";
 
         const rawVal = inputEl ? parseInt(inputEl.value, 10) : 0;
         if (!rawVal || rawVal < 1) {
-          showToast("1 이상의 인원수를 입력해 주세요");
+          showToast(`${label} 인원수를 1 이상 입력해 주세요`);
           if (inputEl) inputEl.focus();
           return;
         }
 
         mutateState(s => {
           const r = getRec(selectedDateKey, s);
-          r.call += rawVal;
+          r[field] += rawVal;
           s.records[selectedDateKey] = r;
         });
 
-        lastCallBatchCount = rawVal;
+        lastBatchAction = { field, count: rawVal, label, unitPt };
         if (inputEl) inputEl.value = "";
-        if (resultWrap) resultWrap.style.display = "flex";
-        if (resultText) {
-          resultText.textContent = `이번 반영 +${rawVal}명 (+${rawVal * 3}점) 완료`;
-        }
         if (statusEl) {
-          statusEl.textContent = `최근 ${rawVal}명(${rawVal * 3}점) 반영됨`;
+          statusEl.textContent = `최근 반영: ${label} +${rawVal}명 (+${rawVal * unitPt}점)`;
         }
 
         renderAll();
-        showToast(`전화 통화 +${rawVal}명 (+${rawVal * 3}점) 반영됨`);
+        showToast(`${label} +${rawVal}명 (+${rawVal * unitPt}점) 반영됨`);
       };
 
-      window.undoLastCallBatch = function () {
-        if (!lastCallBatchCount) {
+      window.undoLastBatch = function () {
+        const statusEl = document.getElementById("dwBatchStatusMsg");
+        if (!lastBatchAction) {
           showToast("취소할 일괄 입력 내역이 없습니다");
           return;
         }
-        const undoCount = lastCallBatchCount;
+        const { field, count, label } = lastBatchAction;
         mutateState(s => {
           const r = getRec(selectedDateKey, s);
-          r.call = Math.max(0, r.call - undoCount);
+          r[field] = Math.max(0, r[field] - count);
           s.records[selectedDateKey] = r;
         });
-        lastCallBatchCount = 0;
-
-        const resultWrap = document.getElementById("dwCallBatchResultWrap");
-        const statusEl = document.getElementById("dwCallBatchStatus");
-        if (resultWrap) resultWrap.style.display = "none";
-        if (statusEl) statusEl.textContent = `최근 ${undoCount}명 입력이 취소되었습니다.`;
-
+        lastBatchAction = null;
+        if (statusEl) {
+          statusEl.textContent = `최근 반영(${label} +${count}명)이 취소되었습니다.`;
+        }
         renderAll();
-        showToast(`${undoCount}명 반영이 취소되었습니다`);
+        showToast(`${label} +${count}명 반영이 취소되었습니다`);
       };
 
       function getWeekKeys(baseKey) {
@@ -666,7 +674,7 @@
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => showToast(msg)).catch(() => showToast("복사 완료"));
         else showToast("복사 완료");
       }
-            window.copyTodayReport = function () {
+      window.copyTodayReport = function () {
         const st = getActiveState(), r = getRec(selectedDateKey, st), total = getScore(r), q = getQuoteObj(total);
         copyTxt(`[인카다이렉트 활동량 공유]\n날짜: ${formatKoreanDate(selectedDateKey)}\n점수: ${total}점 / 목표 ${st.goal}점\n· 카톡·문자(1점): ${r.kakao}건 (${r.kakao}점)\n· 전화 통화(3점): ${r.call}건 (${r.call * 3}점)\n· 대면·상담(5점): ${r.meet}건 (${r.meet * 5}점)\n\n오늘의 마무리 명언 ${q.label}\n"${q.quote}"`, "오늘 점수 & 명언 복사됨");
       };
