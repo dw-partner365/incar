@@ -778,8 +778,10 @@
       };
       const STOP_WORDS = new Set([
         "편집", "모두", "부재중", "전화", "최근", "통화", "즐겨찾기", "연락처", "키패드",
-        "음성", "사서함", "휴대전화", "전화번호", "대한민국", "어제", "오늘", "월요일",
-        "화요일", "수요일", "목요일", "금요일", "토요일", "일요일", "오전", "오후"
+        "음성", "사서함", "휴대전화", "휴대전뇌", "전화번호", "대한민국", "어제", "오늘",
+        "월요일", "화요일", "수요일", "목요일", "금요일", "토요일", "일요일", "오전", "오후",
+        "the", "or", "and", "to", "of", "in", "on", "for", "is", "it", "my", "he", "be",
+        "des", "thee", "fa", "xx", "oo", "xk", "jlo", "mae", "hams", "bes", "sais", "ola"
       ]);
 
       function normalizeKoreanName(raw) {
@@ -795,22 +797,20 @@
         const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
 
         lines.forEach(line => {
-          const phones = line.match(/(?:0\d{1,2}[-.\s]?\d{3,4}[-.\s]?\d{4}|010[-.\s]?\d{3,4}[-.\s]?\d{4})/g) || [];
+          const phones = line.match(/01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}/g) || [];
+          const hasPhone = phones.length > 0;
           phones.forEach(p => {
             const digits = p.replace(/[^0-9]/g, "");
-            if (digits.length >= 8) keys.push("TEL:" + digits);
+            if (digits.length >= 10) keys.push("TEL:" + digits);
           });
-        });
 
-        lines.forEach(line => {
-          if (/(?:0\d{1,2}[-.\s]?\d{3,4}[-.\s]?\d{4})/.test(line)) return;
-          if (/(?:휴대전화|전화번호|대한민국|부재중|최근\s*통화|음성\s*사서함)/.test(line)) return;
-
-          const candidate = normalizeKoreanName(line);
-          if (STOP_WORDS.has(candidate)) return;
-
-          if (/^[가-힣]{2,4}$/.test(candidate)) {
-            keys.push("NAME:" + candidate);
+          if (!hasPhone) {
+            if (/(?:휴대전화|휴대전뇌|전화번호|대한민국|부재중|최근\s*통화|음성\s*사서함)/.test(line)) return;
+            const candidate = normalizeKoreanName(line).toLowerCase();
+            if (!candidate || STOP_WORDS.has(candidate)) return;
+            if (/^[가-힣]{2,4}$/.test(candidate)) {
+              keys.push("NAME:" + candidate);
+            }
           }
         });
 
