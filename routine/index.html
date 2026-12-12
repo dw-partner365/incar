@@ -3,1620 +3,651 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>인카다이렉트 | 활동량 &amp; 루틴 트래커</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- html2canvas for PNG Export -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  <!-- Pretendard Font -->
-  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            navy: {
-              DEFAULT: '#0F2557',
-              dark: '#091738',
-              light: '#1B3B82',
-            },
-            royal: {
-              DEFAULT: '#1D4ED8',
-              soft: '#60A5FA',
-              pale: '#EFF6FF',
-            },
-            crimson: {
-              DEFAULT: '#E11D48',
-              light: '#FFE4E6',
-              dark: '#BE123C',
-            },
-            slatebg: '#F4F6FA',
-          },
-          fontFamily: {
-            sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'Apple SD Gothic Neo', 'sans-serif'],
-          },
-        },
-      },
-    };
-  </script>
-
+  <title>인카다이렉트 활동량 & 루틴 트래커</title>
   <style>
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
+    :root {
+      --navy: #0F2557;
+      --navy-dark: #091738;
+      --blue: #1D4ED8;
+      --blue-soft: #EFF6FF;
+      --bg: #F3F6FA;
+      --card: #FFFFFF;
+      --text: #0F172A;
+      --muted: #64748B;
+      --line: #E2E8F0;
+      --ok: #059669;
+      --warn-soft: #FFFBEB;
+      --ok-soft: #ECFDF5;
+      --shadow: 0 6px 20px rgba(15, 37, 87, 0.06);
     }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-      background-color: #E2E8F0;
-      color: #1E293B;
-      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
-      word-break: keep-all;
-      overflow-x: hidden;
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; background: #DCE3EE; color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      display: flex; justify-content: center; min-height: 100vh;
     }
-
-    /* Mobile App Shell */
     .app-shell {
-      max-width: 430px;
-      min-height: 100dvh;
-      margin: 0 auto;
-      background-color: #F4F6FA;
-      box-shadow: 0 0 35px rgba(15, 37, 87, 0.14);
-      position: relative;
-      padding-bottom: calc(88px + env(safe-area-inset-bottom));
+      width: 100%; max-width: 430px; min-height: 100vh;
+      background: var(--bg); padding-bottom: 82px; box-shadow: 0 0 40px rgba(15, 23, 42, 0.16);
     }
-
-    /* Corporate Grid Pattern */
-    .hero-pattern {
-      background: linear-gradient(135deg, #0F2557 0%, #1B3B82 100%);
-      background-image:
-        radial-gradient(rgba(96, 165, 250, 0.16) 1px, transparent 1px),
-        linear-gradient(135deg, #0F2557 0%, #1B3B82 100%);
-      background-size: 16px 16px, 100% 100%;
+    .top-header {
+      background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy) 58%, var(--blue) 100%);
+      color: #fff; padding: 18px 18px 20px; border-bottom-left-radius: 24px; border-bottom-right-radius: 24px;
     }
-
-    /* Hide scrollbar cleanly */
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
+    .brand-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .brand-badge {
+      background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25);
+      padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
     }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
+    .sample-chip {
+      background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.28);
+      color: #fff; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; cursor: pointer;
     }
-
-    /* Smooth Tab Fade */
-    .tab-panel {
-      display: none;
-      animation: fadeIn 0.2s ease-out;
+    .sample-chip.active { background: #F59E0B; color: #111827; border-color: #FBBF24; }
+    .header-title { margin: 0; font-size: 20px; font-weight: 800; }
+    .header-sub { margin: 4px 0 0; font-size: 12px; color: rgba(255,255,255,0.84); }
+    .date-bar {
+      margin: -12px 14px 12px; background: var(--card); border-radius: 14px;
+      padding: 8px 10px; display: flex; align-items: center; justify-content: space-between;
+      box-shadow: var(--shadow); border: 1px solid var(--line);
     }
-    .tab-panel.active {
-      display: block;
+    .date-btn {
+      width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line);
+      background: #F8FAFC; color: var(--navy); font-size: 16px; font-weight: 700; cursor: pointer;
     }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(4px); }
-      to { opacity: 1; transform: translateY(0); }
+    .date-center { text-align: center; flex: 1; cursor: pointer; }
+    .date-main { font-size: 14px; font-weight: 800; }
+    .date-hint { font-size: 11px; color: var(--blue); font-weight: 600; }
+    .view { display: none; padding: 0 14px; }
+    .view.active { display: block; }
+    .card {
+      background: var(--card); border-radius: 18px; padding: 16px;
+      margin-bottom: 12px; box-shadow: var(--shadow); border: 1px solid var(--line);
     }
-
-    /* Circular SVG Progress */
-    .progress-ring__circle {
-      transition: stroke-dashoffset 0.35s ease;
-      transform: rotate(-90deg);
-      transform-origin: 50% 50%;
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .card-title { margin: 0; font-size: 15px; font-weight: 800; color: var(--navy); }
+    .pill { font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 999px; background: var(--blue-soft); color: var(--blue); }
+    .score-hero { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 10px; }
+    .score-num { font-size: 40px; font-weight: 900; line-height: 1; color: var(--navy); }
+    .score-unit { font-size: 15px; font-weight: 700; color: var(--muted); }
+    .progress-track { width: 100%; height: 10px; background: #E2E8F0; border-radius: 999px; overflow: hidden; margin-bottom: 8px; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--navy), var(--blue)); transition: width 0.25s; }
+    .progress-fill.done { background: linear-gradient(90deg, #059669, #10B981); }
+    .status-line { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--muted); }
+    .preset-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
+    .preset-btn {
+      border: 1px solid var(--line); background: #F8FAFC; border-radius: 10px;
+      padding: 8px 4px; text-align: center; cursor: pointer; font-family: inherit;
     }
-
-    /* Print optimization */
-    @media print {
-      body { background: #FFFFFF; }
-      .app-shell { max-width: 100%; box-shadow: none; padding-bottom: 0; }
-      nav, header button { display: none !important; }
+    .preset-btn.active { background: var(--navy); border-color: var(--navy); color: #fff; }
+    .preset-name { display: block; font-size: 10.5px; opacity: 0.8; font-weight: 600; }
+    .preset-pts { display: block; font-size: 13px; font-weight: 800; margin-top: 1px; }
+    .big-135-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+    .big-touch-card {
+      min-height: 164px; background: #F8FAFC; border: 2px solid var(--line);
+      border-radius: 14px; padding: 10px 6px; display: flex; flex-direction: column;
+      align-items: center; justify-content: space-between; text-align: center; cursor: pointer;
     }
+    .big-touch-card:active { transform: scale(0.97); background: var(--blue-soft); border-color: var(--blue); }
+    .big-touch-label { font-size: 11.5px; font-weight: 800; color: var(--navy); line-height: 1.25; }
+    .big-touch-count { font-size: 28px; font-weight: 900; }
+    .big-touch-pts { font-size: 11.5px; font-weight: 800; color: var(--blue); }
+    .minus-chip-btn {
+      width: 100%; padding: 6px 4px; border-radius: 8px; border: 1px solid #CBD5E1;
+      background: #fff; color: #475569; font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+    .ocr-box { padding: 12px; background: #F8FAFC; border: 1px dashed #93C5FD; border-radius: 14px; margin-top: 10px; }
+    .ocr-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .ocr-title { font-size: 12.5px; font-weight: 800; color: var(--navy); }
+    .ocr-status { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .ocr-upload-btn {
+      padding: 7px 11px; border-radius: 8px; background: var(--navy);
+      color: #fff; font-size: 11.5px; font-weight: 800; cursor: pointer; white-space: nowrap;
+    }
+    .ocr-note {
+      margin-top: 8px; padding: 7px 9px; border-radius: 8px;
+      background: var(--blue-soft); color: #1E3A8A; font-size: 11px; line-height: 1.4;
+    }
+    .ocr-preview { display: none; align-items: center; gap: 10px; margin-top: 9px; }
+    .ocr-preview img { width: 48px; height: 68px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); }
+    .quote-card {
+      background: var(--card); border-radius: 18px; padding: 15px 16px;
+      margin-bottom: 12px; box-shadow: var(--shadow); border: 1px solid var(--line); border-left: 4px solid var(--navy);
+    }
+    .quote-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .quote-tier { font-size: 11.5px; font-weight: 800; color: var(--navy); }
+    .quote-cycle-btn {
+      border: 1px solid var(--line); background: #F8FAFC; color: var(--navy);
+      font-size: 11px; font-weight: 700; padding: 5px 9px; border-radius: 8px; cursor: pointer;
+    }
+    .quote-body { margin: 0; font-size: 13.5px; font-weight: 700; line-height: 1.55; }
+    .reset-day-btn {
+      width: 100%; margin-top: 6px; padding: 10px; border-radius: 10px;
+      border: 1px dashed #CBD5E1; background: transparent; color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .summary-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .mini-stat { background: #F8FAFC; border: 1px solid var(--line); border-radius: 10px; padding: 10px 8px; text-align: center; }
+    .mini-stat-label { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .mini-stat-val { font-size: 16px; font-weight: 900; color: var(--navy); margin-top: 2px; }
+    .alert-box { padding: 11px 12px; border-radius: 10px; font-size: 12px; line-height: 1.45; font-weight: 600; margin-bottom: 12px; }
+    .alert-warn { background: var(--warn-soft); border: 1px solid #FDE68A; color: #92400E; }
+    .alert-ok { background: var(--ok-soft); border: 1px solid #A7F3D0; color: #065F46; }
+    .week-chart {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; align-items: end;
+      height: 144px; padding: 20px 4px 6px; background: #F8FAFC; border-radius: 14px; border: 1px solid var(--line); margin-bottom: 12px;
+    }
+    .bar-col { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; cursor: pointer; }
+    .bar-pt { font-size: 10px; font-weight: 800; color: var(--navy); }
+    .bar-rail { width: 100%; max-width: 26px; height: 84px; background: #E2E8F0; border-radius: 7px 7px 4px 4px; display: flex; align-items: flex-end; overflow: hidden; }
+    .bar-fill { width: 100%; height: 0%; background: var(--blue); transition: height 0.25s; }
+    .bar-fill.goal { background: var(--ok); }
+    .bar-fill.weekend { background: #6366F1; }
+    .bar-day { font-size: 11px; font-weight: 700; color: var(--muted); }
+    .cal-subbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .cal-month-title { font-size: 13px; font-weight: 800; color: var(--navy); }
+    .cal-nav-group { display: flex; gap: 6px; }
+    .mini-btn { border: 1px solid var(--line); background: #F8FAFC; font-size: 11px; font-weight: 700; padding: 5px 9px; border-radius: 8px; cursor: pointer; }
+    .cal-dow { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .cal-cell {
+      aspect-ratio: 1 / 1.08; border-radius: 9px; border: 1px solid #E2E8F0;
+      background: #F8FAFC; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; padding: 2px;
+    }
+    .cal-cell.empty { border: none; background: transparent; cursor: default; }
+    .cal-cell.lv1 { background: #DBEAFE; border-color: #93C5FD; }
+    .cal-cell.lv2 { background: #93C5FD; border-color: #60A5FA; color: #0F2557; }
+    .cal-cell.lv3 { background: #2563EB; border-color: #1D4ED8; color: #fff; }
+    .cal-cell.lv4 { background: #059669; border-color: #047857; color: #fff; }
+    .cal-cell.selected { outline: 2px solid var(--navy); outline-offset: -2px; }
+    .cal-d { font-size: 11px; font-weight: 700; }
+    .cal-p { font-size: 9.5px; font-weight: 800; margin-top: 1px; }
+    .detail-box { margin-top: 10px; padding: 11px 12px; background: #F8FAFC; border: 1px solid var(--line); border-radius: 10px; font-size: 12px; line-height: 1.5; }
+    .acc-item { border: 1px solid var(--line); border-radius: 14px; margin-bottom: 8px; overflow: hidden; background: #fff; }
+    .acc-trigger {
+      width: 100%; border: none; background: #F8FAFC; padding: 12px 14px;
+      display: flex; justify-content: space-between; align-items: center; font-size: 13.5px; font-weight: 800; color: var(--navy); text-align: left; cursor: pointer;
+    }
+    .acc-body { display: none; padding: 12px 14px; font-size: 12.5px; line-height: 1.6; border-top: 1px solid var(--line); }
+    .acc-item.open .acc-body { display: block; }
+    .action-btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .primary-btn { border: none; background: var(--navy); color: #fff; padding: 12px; border-radius: 10px; font-size: 12.5px; font-weight: 800; cursor: pointer; }
+    .secondary-btn { border: 1px solid var(--line); background: #F8FAFC; color: var(--navy); padding: 12px; border-radius: 10px; font-size: 12.5px; font-weight: 800; cursor: pointer; }
+    textarea.code-box {
+      width: 100%; min-height: 88px; border: 1px solid var(--line); border-radius: 10px;
+      padding: 10px; font-size: 11.5px; font-family: monospace; background: #F8FAFC; resize: vertical;
+    }
+    .kakao-card-box {
+      margin-top: 10px; padding: 12px 14px; border-radius: 14px;
+      background: linear-gradient(135deg, #0F2557 0%, #1D4ED8 100%); color: #fff; font-size: 12px; line-height: 1.5;
+    }
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 430px; background: #fff; border-top: 1px solid var(--line);
+      display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 4px 10px; z-index: 30;
+    }
+    .nav-btn {
+      border: none; background: transparent; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 2px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .nav-btn.active { color: var(--navy); }
+    .toast {
+      position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%) translateY(12px);
+      background: rgba(15, 23, 42, 0.92); color: #fff; padding: 9px 15px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; opacity: 0; pointer-events: none; transition: all 0.2s; z-index: 50;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   </style>
 </head>
 <body>
-
-  <!-- Toast Message -->
-  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 -translate-y-2 w-[90%] max-w-[390px]">
-    <div class="bg-navy-dark/95 text-white text-xs font-semibold px-4 py-3 rounded-2xl shadow-xl border border-royal-soft/40 flex items-center justify-center gap-2 text-center">
-      <span class="w-2 h-2 rounded-full bg-crimson shrink-0"></span>
-      <span id="toast-msg">저장되었습니다.</span>
-    </div>
-  </div>
-
-  <!-- Centered Mobile App Shell (max-width: 430px) -->
-  <div id="app-capture-root" class="app-shell">
-
-    <!-- Top Brand Header -->
-    <header class="sticky top-0 z-30 bg-navy text-white px-4 py-3 flex items-center justify-between border-b border-white/10 shadow-xs">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <!-- INCAR DIRECT Clean Emblem -->
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-royal to-navy-light border border-royal-soft/40 flex flex-col items-center justify-center shrink-0 shadow-inner">
-          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-          </svg>
-        </div>
-        <div class="truncate">
-          <div class="flex items-center gap-1.5">
-            <span class="text-sm font-extrabold tracking-tight text-white">인카다이렉트</span>
-            <span class="text-[10px] font-extrabold bg-royal text-white px-1.5 py-0.5 rounded-md tracking-wider">INCAR DIRECT</span>
-          </div>
-          <p class="text-[10.5px] text-royal-soft/90 truncate font-medium">신기수 단장님 특강 · 활동량 &amp; 루틴 트래커</p>
-        </div>
+  <div class="app-shell" id="captureArea">
+    <header class="top-header">
+      <div class="brand-row">
+        <span class="brand-badge">INCAR DIRECT · 활동량 루틴</span>
+        <button type="button" class="sample-chip" id="sampleToggleBtn" onclick="toggleSampleData()">예시 데이터 OFF</button>
       </div>
-
-      <button onclick="switchTab('share')" type="button"
-        class="shrink-0 bg-white/10 hover:bg-white/20 active:scale-95 text-white border border-white/20 text-[11px] font-bold px-2.5 py-1.5 rounded-xl transition flex items-center gap-1">
-        <svg class="w-3.5 h-3.5 text-royal-soft" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-          <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path>
-          <polyline points="16 6 12 2 8 6"></polyline>
-          <line x1="12" y1="2" x2="12" y2="15"></line>
-        </svg>
-        <span>공유</span>
-      </button>
+      <h1 class="header-title">오늘 내 활동 점수는 몇 점인가?</h1>
+      <p class="header-sub">1-3-5 원터치 · 통화 캡처 OCR · 구간별 마무리 명언</p>
     </header>
 
-    <!-- ========================================================= -->
-    <!-- TAB 1: 오늘 점수 (Daily Score Tracker)                     -->
-    <!-- ========================================================= -->
-    <main id="tab-today" class="tab-panel active px-4 pt-3.5 space-y-3.5">
-
-      <!-- Date Selector Bar -->
-      <div class="bg-white rounded-2xl p-2.5 border border-slate-200/90 shadow-2xs flex items-center justify-between">
-        <button onclick="changeDate(-1)" type="button" aria-label="이전 날짜"
-          class="w-9 h-9 rounded-xl bg-slatebg hover:bg-royal-pale active:scale-90 flex items-center justify-center text-navy font-extrabold transition">
-          ‹
-        </button>
-
-        <div class="flex items-center gap-2">
-          <div class="text-center">
-            <span id="selected-date-label" class="text-sm font-extrabold text-navy tracking-tight">2026.12.10 (목)</span>
-            <span id="weekend-badge" class="hidden ml-1 text-[10px] font-extrabold bg-crimson-light text-crimson px-1.5 py-0.5 rounded-md">주말보충</span>
-          </div>
-          <button onclick="goToday()" id="btn-go-today" type="button"
-            class="text-[11px] font-bold bg-royal-pale text-royal px-2.5 py-1 rounded-lg active:scale-95 transition">
-            오늘
-          </button>
-        </div>
-
-        <button onclick="changeDate(1)" type="button" aria-label="다음 날짜"
-          class="w-9 h-9 rounded-xl bg-slatebg hover:bg-royal-pale active:scale-90 flex items-center justify-center text-navy font-extrabold transition">
-          ›
-        </button>
+    <div class="date-bar">
+      <button type="button" class="date-btn" onclick="shiftDate(-1)">‹</button>
+      <div class="date-center" onclick="goToday()">
+        <div class="date-main" id="currentDateLabel"></div>
+        <div class="date-hint" id="dateSubHint">오늘로 이동</div>
       </div>
+      <button type="button" class="date-btn" onclick="shiftDate(1)">›</button>
+    </div>
 
-      <!-- Daily Goal Presets -->
-      <div class="flex items-center justify-between gap-1.5">
-        <button onclick="setDailyGoal(30)" data-goal="30" class="goal-pill flex-1 py-2 rounded-xl text-xs font-bold border transition active:scale-95">
-          신입 30점
-        </button>
-        <button onclick="setDailyGoal(50)" data-goal="50" class="goal-pill flex-1 py-2 rounded-xl text-xs font-bold border transition active:scale-95">
-          기본 50점
-        </button>
-        <button onclick="setDailyGoal(75)" data-goal="75" class="goal-pill flex-1 py-2 rounded-xl text-xs font-bold border transition active:scale-95">
-          목표 75점
-        </button>
-        <button onclick="setDailyGoal(80)" data-goal="80" class="goal-pill flex-1 py-2 rounded-xl text-xs font-bold border transition active:scale-95">
-          돌파 80점
-        </button>
-      </div>
-
-      <!-- Hero Score Gauge Card -->
-      <section class="hero-pattern rounded-3xl p-4 text-white shadow-md border border-navy-light relative overflow-hidden">
-        <div class="flex items-center gap-4">
-          <!-- Circular Progress Ring -->
-          <div class="relative w-24 h-24 shrink-0 flex items-center justify-center">
-            <svg class="w-24 h-24" viewBox="0 0 100 100">
-              <circle cx="50" cy="50" r="40" stroke="rgba(255,255,255,0.16)" stroke-width="9" fill="transparent" />
-              <circle id="score-ring" class="progress-ring__circle" cx="50" cy="50" r="40"
-                stroke="#60A5FA" stroke-width="9" stroke-linecap="round" fill="transparent"
-                stroke-dasharray="251.2" stroke-dashoffset="251.2" />
-            </svg>
-            <div class="absolute inset-0 flex flex-col items-center justify-center">
-              <span id="today-total-score" class="text-2xl font-extrabold text-white leading-none">0</span>
-              <span class="text-[10px] text-royal-soft font-bold mt-1">/ <span id="today-goal-text">75</span>점</span>
-            </div>
-          </div>
-
-          <!-- Status & Deficit Info -->
-          <div class="flex-1 min-w-0 space-y-1.5">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <span id="today-status-pill" class="text-[11px] font-extrabold bg-royal text-white px-2.5 py-0.5 rounded-full">
-                출발! TA 리듬 타기
-              </span>
-              <span id="today-percent-pill" class="text-[11px] font-extrabold text-royal-soft">0%</span>
-            </div>
-
-            <p id="today-remaining-text" class="text-xs font-medium text-white/95 leading-snug">
-              목표까지 <strong class="text-royal-soft font-extrabold">75점</strong> 남았습니다.
-            </p>
-
-            <!-- Linear Progress Bar -->
-            <div class="w-full h-1.5 bg-white/15 rounded-full overflow-hidden">
-              <div id="today-linear-bar" class="h-full bg-royal-soft rounded-full transition-all duration-300" style="width: 0%"></div>
-            </div>
-
-            <p class="text-[10.5px] text-white/90 leading-tight bg-navy-dark/70 px-2.5 py-1.5 rounded-xl border border-white/10">
-              📌 <strong class="text-rose-300">청약 점수 별도 부여 X</strong> — 결과보다 과정(활동량)에 집중
-            </p>
+    <section class="view active" id="view-today">
+      <div class="card">
+        <div class="card-head"><h2 class="card-title">일일 활동 점수 현황</h2><span class="pill" id="goalBadge">목표 30점</span></div>
+        <div class="score-hero">
+          <div><span class="score-num" id="todayTotalScore">0</span> <span class="score-unit">점</span></div>
+          <div style="text-align:right;">
+            <div style="font-size:11px;color:var(--muted);font-weight:600;">달성률</div>
+            <div style="font-size:15px;font-weight:800;color:var(--blue);" id="todayRate">0%</div>
           </div>
         </div>
-      </section>
-
-      <!-- 5-Tier Big Thumb Tap Activity Cards -->
-      <section class="space-y-2">
-        <div class="flex items-center justify-between px-1">
-          <h2 class="text-xs font-extrabold text-navy">활동 점수 입력 (카드 터치 시 +1)</h2>
-          <button onclick="confirmResetSelectedDay()" type="button" class="text-[11px] font-semibold text-slate-400 hover:text-crimson transition">
-            ↺ 오늘 초기화
-          </button>
+        <div class="progress-track"><div class="progress-fill" id="todayProgressBar"></div></div>
+        <div class="status-line">
+          <span id="todayStatusMsg" style="color:var(--navy);font-weight:700;">박스를 눌러 점수를 쌓아 보세요</span>
+          <span id="todayRemainText">남은 30점</span>
         </div>
-
-        <!-- Inline Confirm Banner for Reset (No window.confirm used) -->
-        <div id="reset-confirm-bar" class="hidden bg-crimson-light border border-crimson/30 rounded-2xl p-3 flex items-center justify-between gap-2">
-          <span class="text-xs font-bold text-crimson-dark">이 날짜의 점수를 0점으로 초기화할까요?</span>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button onclick="cancelResetDay()" type="button" class="px-2.5 py-1.5 rounded-xl bg-white text-slate-600 text-[11px] font-bold border border-slate-200">취소</button>
-            <button onclick="executeResetSelectedDay()" type="button" class="px-2.5 py-1.5 rounded-xl bg-crimson text-white text-[11px] font-extrabold">초기화</button>
-          </div>
-        </div>
-
-        <!-- Tier 1: 1점 -->
-        <div class="bg-white rounded-2xl p-3 border border-slate-200/90 shadow-2xs flex items-center justify-between gap-2">
-          <div onclick="adjustScore(0, 1)" class="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer active:opacity-70">
-            <span class="w-9 h-9 rounded-xl bg-royal-pale text-royal font-extrabold text-xs flex items-center justify-center shrink-0 border border-royal/20">
-              1점
-            </span>
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5">
-                <h3 class="text-[13px] font-extrabold text-navy truncate">전화 TA 시도</h3>
-                <span id="act-sub-0" class="text-[10px] font-bold text-royal bg-royal-pale px-1.5 py-0.2 rounded">0점</span>
-              </div>
-              <p class="text-[11px] text-slate-500 truncate">단순 통화·부재중 음성사서함까지 인정</p>
-            </div>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button onclick="adjustScore(0, -1)" type="button" class="w-9 h-9 rounded-xl bg-slatebg border border-slate-300 text-slate-600 font-extrabold text-base active:scale-90 flex items-center justify-center">−</button>
-            <span id="act-count-0" class="w-7 text-center text-sm font-extrabold text-navy">0</span>
-            <button onclick="adjustScore(0, 1)" type="button" class="w-9 h-9 rounded-xl bg-navy text-white font-extrabold text-base active:scale-90 flex items-center justify-center shadow-2xs">+</button>
-          </div>
-        </div>
-
-        <!-- Tier 2: 2점 -->
-        <div class="bg-white rounded-2xl p-3 border border-slate-200/90 shadow-2xs flex items-center justify-between gap-2">
-          <div onclick="adjustScore(1, 1)" class="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer active:opacity-70">
-            <span class="w-9 h-9 rounded-xl bg-royal-pale text-royal font-extrabold text-xs flex items-center justify-center shrink-0 border border-royal/20">
-              2점
-            </span>
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5">
-                <h3 class="text-[13px] font-extrabold text-navy truncate">약속 확정 TA</h3>
-                <span id="act-sub-1" class="text-[10px] font-bold text-royal bg-royal-pale px-1.5 py-0.2 rounded">0점</span>
-              </div>
-              <p class="text-[11px] text-slate-500 truncate">날짜·시간·장소 구체적 확정</p>
-            </div>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button onclick="adjustScore(1, -1)" type="button" class="w-9 h-9 rounded-xl bg-slatebg border border-slate-300 text-slate-600 font-extrabold text-base active:scale-90 flex items-center justify-center">−</button>
-            <span id="act-count-1" class="w-7 text-center text-sm font-extrabold text-navy">0</span>
-            <button onclick="adjustScore(1, 1)" type="button" class="w-9 h-9 rounded-xl bg-navy text-white font-extrabold text-base active:scale-90 flex items-center justify-center shadow-2xs">+</button>
-          </div>
-        </div>
-
-        <!-- Tier 3: 3점 -->
-        <div class="bg-white rounded-2xl p-3 border border-slate-200/90 shadow-2xs flex items-center justify-between gap-2">
-          <div onclick="adjustScore(2, 1)" class="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer active:opacity-70">
-            <span class="w-9 h-9 rounded-xl bg-blue-100 text-navy font-extrabold text-xs flex items-center justify-center shrink-0 border border-blue-200">
-              3점
-            </span>
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5">
-                <h3 class="text-[13px] font-extrabold text-navy truncate">대면 만남</h3>
-                <span id="act-sub-2" class="text-[10px] font-bold text-navy bg-blue-100 px-1.5 py-0.2 rounded">0점</span>
-              </div>
-              <p class="text-[11px] text-slate-500 truncate">1분 커피·흡연·안부 인사 포함</p>
-            </div>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button onclick="adjustScore(2, -1)" type="button" class="w-9 h-9 rounded-xl bg-slatebg border border-slate-300 text-slate-600 font-extrabold text-base active:scale-90 flex items-center justify-center">−</button>
-            <span id="act-count-2" class="w-7 text-center text-sm font-extrabold text-navy">0</span>
-            <button onclick="adjustScore(2, 1)" type="button" class="w-9 h-9 rounded-xl bg-navy text-white font-extrabold text-base active:scale-90 flex items-center justify-center shadow-2xs">+</button>
-          </div>
-        </div>
-
-        <!-- Tier 4: 4점 -->
-        <div class="bg-white rounded-2xl p-3 border border-slate-200/90 shadow-2xs flex items-center justify-between gap-2">
-          <div onclick="adjustScore(3, 1)" class="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer active:opacity-70">
-            <span class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-800 font-extrabold text-xs flex items-center justify-center shrink-0 border border-indigo-200">
-              4점
-            </span>
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5">
-                <h3 class="text-[13px] font-extrabold text-navy truncate">보험 토크 연결</h3>
-                <span id="act-sub-3" class="text-[10px] font-bold text-indigo-800 bg-indigo-100 px-1.5 py-0.2 rounded">0점</span>
-              </div>
-              <p class="text-[11px] text-slate-500 truncate">청구 안내·보장 이야기 시작</p>
-            </div>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button onclick="adjustScore(3, -1)" type="button" class="w-9 h-9 rounded-xl bg-slatebg border border-slate-300 text-slate-600 font-extrabold text-base active:scale-90 flex items-center justify-center">−</button>
-            <span id="act-count-3" class="w-7 text-center text-sm font-extrabold text-navy">0</span>
-            <button onclick="adjustScore(3, 1)" type="button" class="w-9 h-9 rounded-xl bg-navy text-white font-extrabold text-base active:scale-90 flex items-center justify-center shadow-2xs">+</button>
-          </div>
-        </div>
-
-        <!-- Tier 5: 5점 -->
-        <div class="bg-royal-pale/55 rounded-2xl p-3 border border-royal/30 shadow-2xs flex items-center justify-between gap-2">
-          <div onclick="adjustScore(4, 1)" class="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer active:opacity-70">
-            <span class="w-9 h-9 rounded-xl bg-navy text-white font-extrabold text-xs flex items-center justify-center shrink-0 shadow-2xs">
-              5점
-            </span>
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5">
-                <h3 class="text-[13px] font-extrabold text-navy truncate">서류 상담·전달</h3>
-                <span id="act-sub-4" class="text-[10px] font-bold text-white bg-royal px-1.5 py-0.2 rounded">0점</span>
-              </div>
-              <p class="text-[11px] text-slate-600 truncate">제안서·증권 전달·상담 진행</p>
-            </div>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button onclick="adjustScore(4, -1)" type="button" class="w-9 h-9 rounded-xl bg-white border border-slate-300 text-slate-600 font-extrabold text-base active:scale-90 flex items-center justify-center">−</button>
-            <span id="act-count-4" class="w-7 text-center text-sm font-extrabold text-navy">0</span>
-            <button onclick="adjustScore(4, 1)" type="button" class="w-9 h-9 rounded-xl bg-royal text-white font-extrabold text-base active:scale-90 flex items-center justify-center shadow-2xs">+</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Daily Quick Memo & Save Button -->
-      <section class="bg-white rounded-2xl p-3.5 border border-slate-200/90 space-y-2.5">
-        <div class="flex items-center justify-between">
-          <label for="daily-memo" class="text-xs font-extrabold text-navy">📝 오늘의 활동 메모</label>
-          <span class="text-[10px] text-royal font-semibold">자동 저장됨</span>
-        </div>
-        <input id="daily-memo" type="text" oninput="saveMemo()"
-          placeholder="예: 미팅 6개 완료, 가나다라 순 TA 30통"
-          class="w-full text-xs bg-slatebg border border-slate-200 rounded-xl px-3 py-2.5 text-slate-800 placeholder-slate-400 focus:outline-none focus:border-royal" />
-        <button onclick="explicitSaveToday()" type="button"
-          class="w-full py-3 rounded-xl bg-navy hover:bg-navy-light active:scale-[0.99] text-white text-xs font-extrabold tracking-wide shadow-sm transition flex items-center justify-center gap-1.5">
-          <span>✅ 오늘 활동 기록 확정 저장하기</span>
-        </button>
-      </section>
-    </main>
-
-    <!-- ========================================================= -->
-    <!-- TAB 2: 주간/월간 현황 (Weekly & Monthly Stats)            -->
-    <!-- ========================================================= -->
-    <main id="tab-stats" class="tab-panel px-4 pt-3.5 space-y-3.5">
-
-      <!-- Weekly / Monthly Mode Switch -->
-      <div class="bg-white p-1 rounded-2xl grid grid-cols-2 gap-1 border border-slate-200/90 shadow-2xs">
-        <button onclick="setStatsMode('weekly')" id="btn-mode-weekly" type="button"
-          class="py-2 rounded-xl text-xs font-extrabold bg-navy text-white shadow-2xs transition">
-          📊 주간 리포트
-        </button>
-        <button onclick="setStatsMode('monthly')" id="btn-mode-monthly" type="button"
-          class="py-2 rounded-xl text-xs font-extrabold text-slate-500 hover:text-navy transition">
-          🗓️ 월간 달력
-        </button>
-      </div>
-
-      <!-- ================= WEEKLY REPORT VIEW ================= -->
-      <div id="view-weekly" class="space-y-3.5">
-        <!-- Week Navigator -->
-        <div class="bg-white rounded-2xl p-2.5 border border-slate-200/90 flex items-center justify-between">
-          <button onclick="changeWeek(-1)" type="button" aria-label="지난주"
-            class="w-9 h-9 rounded-xl bg-slatebg hover:bg-royal-pale active:scale-90 flex items-center justify-center text-navy font-extrabold">‹</button>
-          <div class="text-center">
-            <div class="flex items-center justify-center gap-1.5">
-              <p id="week-title-label" class="text-sm font-extrabold text-navy">2026년 12월 2주차</p>
-              <button onclick="goCurrentWeek()" type="button" class="text-[10px] font-bold bg-royal-pale text-royal px-2 py-0.5 rounded-md">이번 주</button>
-            </div>
-            <p id="week-range-label" class="text-[11px] text-slate-500 mt-0.5">12.07(월) ~ 12.13(일)</p>
-          </div>
-          <button onclick="changeWeek(1)" type="button" aria-label="다음주"
-            class="w-9 h-9 rounded-xl bg-slatebg hover:bg-royal-pale active:scale-90 flex items-center justify-center text-navy font-extrabold">›</button>
-        </div>
-
-        <!-- Weekly KPI Cards -->
-        <div class="grid grid-cols-2 gap-2.5">
-          <div class="bg-white rounded-2xl p-3.5 border border-slate-200/90">
-            <span class="text-[11px] font-semibold text-slate-500">주간 누적 총점</span>
-            <p class="text-xl font-extrabold text-navy mt-0.5"><span id="wk-total">0</span><span class="text-xs font-bold text-royal ml-0.5">점</span></p>
-            <p class="text-[10px] text-slate-400 mt-0.5">주간 기준목표 <span id="wk-target">375</span>점</p>
-          </div>
-
-          <div class="bg-white rounded-2xl p-3.5 border border-slate-200/90">
-            <span class="text-[11px] font-semibold text-slate-500">일평균 / 목표 달성일</span>
-            <p class="text-xl font-extrabold text-navy mt-0.5"><span id="wk-avg">0</span><span class="text-xs font-bold text-royal ml-0.5">점</span></p>
-            <p class="text-[10px] text-royal font-bold mt-0.5">목표 달성 <span id="wk-hit-days">0</span>일 / 7일</p>
-          </div>
-        </div>
-
-        <!-- Weekday Deficit -> Weekend Catch-up Banner -->
-        <div id="wk-deficit-box" class="rounded-2xl p-3.5 bg-royal-pale border border-royal/25 flex items-start gap-2.5">
-          <span class="text-base leading-none mt-0.5">🔥</span>
-          <div class="text-xs leading-relaxed text-navy">
-            <strong id="wk-deficit-title" class="block font-extrabold">평일 부족 점수는 주말 활동으로 보충하기</strong>
-            <span id="wk-deficit-desc" class="text-[11px] text-slate-700">주간 목표 달성까지 남은 점수를 주말 TA·만남으로 채워보세요!</span>
-          </div>
-        </div>
-
-        <!-- Mon-Sun 7-Day Bar Chart -->
-        <div class="bg-white rounded-2xl p-4 border border-slate-200/90 space-y-3">
-          <div class="flex items-center justify-between">
-            <h3 class="text-xs font-extrabold text-navy">요일별 활동 점수 (막대 터치 시 수정)</h3>
-            <span class="text-[10px] font-bold text-crimson bg-crimson-light px-2 py-0.5 rounded">목표선: <span id="wk-chart-goal-lbl">75</span>점</span>
-          </div>
-
-          <div class="relative pt-2">
-            <!-- Dashed Target Line -->
-            <div id="wk-target-line" class="absolute left-0 right-0 border-t border-dashed border-crimson/60 pointer-events-none z-10" style="bottom: 48px;"></div>
-            <div id="weekly-bars" class="grid grid-cols-7 gap-1.5 items-end h-36 border-b border-slate-100 pb-2">
-              <!-- Bars injected by JS -->
-            </div>
-          </div>
-        </div>
-
-        <!-- Category Mix Breakdown -->
-        <div class="bg-white rounded-2xl p-4 border border-slate-200/90 space-y-2.5">
-          <h3 class="text-xs font-extrabold text-navy">활동 유형 비중 (TA 1~2점 vs 만남/토크 3~4점 vs 서류 5점)</h3>
-          <div class="w-full h-3 rounded-full bg-slate-100 overflow-hidden flex">
-            <div id="mix-bar-ta" class="bg-royal-soft h-full transition-all" style="width: 34%"></div>
-            <div id="mix-bar-meet" class="bg-royal h-full transition-all" style="width: 33%"></div>
-            <div id="mix-bar-doc" class="bg-navy h-full transition-all" style="width: 33%"></div>
-          </div>
-          <div class="grid grid-cols-3 gap-1 text-[10.5px] pt-0.5">
-            <div class="flex items-center gap-1">
-              <span class="w-2 h-2 rounded-full bg-royal-soft shrink-0"></span>
-              <span class="text-slate-600 truncate">TA(1~2): <strong id="mix-pct-ta" class="text-navy">0%</strong></span>
-            </div>
-            <div class="flex items-center gap-1">
-              <span class="w-2 h-2 rounded-full bg-royal shrink-0"></span>
-              <span class="text-slate-600 truncate">만남/토크(3~4): <strong id="mix-pct-meet" class="text-navy">0%</strong></span>
-            </div>
-            <div class="flex items-center gap-1">
-              <span class="w-2 h-2 rounded-full bg-navy shrink-0"></span>
-              <span class="text-slate-600 truncate">서류(5): <strong id="mix-pct-doc" class="text-navy">0%</strong></span>
-            </div>
-          </div>
+        <div class="preset-grid">
+          <button type="button" class="preset-btn active" data-goal="30" onclick="setGoal(30)"><span class="preset-name">1구간</span><span class="preset-pts">30점</span></button>
+          <button type="button" class="preset-btn" data-goal="50" onclick="setGoal(50)"><span class="preset-name">2구간</span><span class="preset-pts">50점</span></button>
+          <button type="button" class="preset-btn" data-goal="70" onclick="setGoal(70)"><span class="preset-name">3구간</span><span class="preset-pts">70점</span></button>
+          <button type="button" class="preset-btn" data-goal="80" onclick="setGoal(80)"><span class="preset-name">돌파</span><span class="preset-pts">80점</span></button>
         </div>
       </div>
 
-      <!-- ================= MONTHLY REPORT VIEW ================= -->
-      <div id="view-monthly" class="hidden space-y-3.5">
-        <!-- Month Navigator -->
-        <div class="bg-white rounded-2xl p-2.5 border border-slate-200/90 flex items-center justify-between">
-          <button onclick="changeMonth(-1)" type="button" aria-label="이전달"
-            class="w-9 h-9 rounded-xl bg-slatebg hover:bg-royal-pale active:scale-90 flex items-center justify-center text-navy font-extrabold">‹</button>
-          <div class="text-center">
-            <p id="month-title-label" class="text-sm font-extrabold text-navy">2026년 12월</p>
-            <p class="text-[11px] text-slate-500">날짜를 터치하면 항목별 상세 내역을 확인합니다</p>
+      <div class="card">
+        <div class="card-head"><h2 class="card-title">1-3-5 활동 카운터</h2><span class="pill">박스 터치 +1</span></div>
+        <div class="big-135-grid">
+          <div class="big-touch-card" onclick="change135('kakao', 1)">
+            <div class="big-touch-label">카톡·문자<br>(+1점)</div>
+            <div class="big-touch-count" id="val135Kakao">0</div>
+            <div class="big-touch-pts" id="sub135Kakao">0점</div>
+            <button type="button" class="minus-chip-btn" onclick="event.stopPropagation(); change135('kakao', -1)">− 1건 빼기</button>
           </div>
-          <button onclick="changeMonth(1)" type="button" aria-label="다음달"
-            class="w-9 h-9 rounded-xl bg-slatebg hover:bg-royal-pale active:scale-90 flex items-center justify-center text-navy font-extrabold">›</button>
-        </div>
-
-        <!-- Monthly KPI Cards -->
-        <div class="grid grid-cols-3 gap-2">
-          <div class="bg-white rounded-2xl p-3 border border-slate-200/90 text-center">
-            <span class="text-[10.5px] font-semibold text-slate-500 block">월간 누적 총점</span>
-            <p class="text-lg font-extrabold text-navy mt-0.5"><span id="mo-total">0</span><span class="text-[11px] font-bold text-royal ml-0.5">점</span></p>
+          <div class="big-touch-card" onclick="change135('call', 1)">
+            <div class="big-touch-label">전화 통화<br>(+3점)</div>
+            <div class="big-touch-count" id="val135Call">0</div>
+            <div class="big-touch-pts" id="sub135Call">0점</div>
+            <button type="button" class="minus-chip-btn" onclick="event.stopPropagation(); change135('call', -1)">− 1건 빼기</button>
           </div>
-
-          <div class="bg-white rounded-2xl p-3 border border-slate-200/90 text-center">
-            <span class="text-[10.5px] font-semibold text-slate-500 block">활동 일수</span>
-            <p class="text-lg font-extrabold text-navy mt-0.5"><span id="mo-active-days">0</span><span class="text-[11px] font-bold text-royal ml-0.5">일</span></p>
-          </div>
-
-          <div class="bg-white rounded-2xl p-3 border border-slate-200/90 text-center">
-            <span class="text-[10.5px] font-semibold text-slate-500 block">최고 점수일</span>
-            <p class="text-lg font-extrabold text-crimson mt-0.5"><span id="mo-best">0</span><span class="text-[11px] font-bold ml-0.5">점</span></p>
+          <div class="big-touch-card" onclick="change135('meet', 1)">
+            <div class="big-touch-label">대면·상담<br>(+5점)</div>
+            <div class="big-touch-count" id="val135Meet">0</div>
+            <div class="big-touch-pts" id="sub135Meet">0점</div>
+            <button type="button" class="minus-chip-btn" onclick="event.stopPropagation(); change135('meet', -1)">− 1건 빼기</button>
           </div>
         </div>
 
-        <!-- Calendar Heatmap Grid -->
-        <div class="bg-white rounded-2xl p-3.5 border border-slate-200/90 space-y-2.5">
-          <!-- Legend -->
-          <div class="flex items-center justify-between text-[10px] text-slate-500 pb-1.5 border-b border-slate-100">
-            <span class="font-bold text-navy">점수 밀도</span>
-            <div class="flex items-center gap-1.5">
-              <span class="inline-flex items-center gap-0.5"><i class="w-2.5 h-2.5 rounded-xs bg-slate-100 inline-block"></i>0</span>
-              <span class="inline-flex items-center gap-0.5"><i class="w-2.5 h-2.5 rounded-xs bg-royal-pale inline-block"></i>1~29</span>
-              <span class="inline-flex items-center gap-0.5"><i class="w-2.5 h-2.5 rounded-xs bg-blue-200 inline-block"></i>30~49</span>
-              <span class="inline-flex items-center gap-0.5"><i class="w-2.5 h-2.5 rounded-xs bg-royal inline-block"></i>50~74</span>
-              <span class="inline-flex items-center gap-0.5"><i class="w-2.5 h-2.5 rounded-xs bg-navy inline-block"></i>75+</span>
+        <div class="ocr-box">
+          <div class="ocr-head">
+            <div>
+              <div class="ocr-title">통화 내역 캡처 자동 인식 (3점/건)</div>
+              <div class="ocr-status" id="dwOcrStatus">스크린샷을 올리면 인식된 통화 건수를 전화 카운트에 반영합니다.</div>
+            </div>
+            <label class="ocr-upload-btn">
+              캡처 첨부
+              <input id="dwCallCaptureInput" type="file" accept="image/*" style="display:none;" onchange="handleDwCallCapture(this)">
+            </label>
+          </div>
+          <div class="ocr-note"><strong>유의사항:</strong> 첨부 시 저장되어 있는 번호만 저장됩니다. 이외의 연락은 따로 기입 바랍니다.</div>
+          <div class="ocr-preview" id="dwOcrPreviewWrap">
+            <img id="dwOcrPreviewImg" alt="통화 내역 캡처 미리보기">
+            <div style="font-size:11.5px;line-height:1.4;color:var(--navy);">
+              <div id="dwOcrDetectedText" style="font-weight:800;">인식 대기 중...</div>
+              <div style="color:var(--muted);">반영된 건수는 위 카드에서 추가하거나 1건 빼기로 조정할 수 있습니다.</div>
             </div>
           </div>
+        </div>
+        <button type="button" class="reset-day-btn" onclick="resetSelectedDate()">선택한 날짜 점수 초기화</button>
+      </div>
 
-          <!-- Day Headers -->
-          <div class="grid grid-cols-7 text-center text-[11px] font-bold text-slate-400">
-            <span class="text-crimson">일</span>
-            <span>월</span>
-            <span>화</span>
-            <span>수</span>
-            <span>목</span>
-            <span>금</span>
-            <span class="text-royal">토</span>
-          </div>
+      <div class="quote-card" id="dwQuoteBox">
+        <div class="quote-top">
+          <span class="quote-tier" id="dwTierLabel">[30점 미만 · 1구간 명언]</span>
+          <button type="button" class="quote-cycle-btn" onclick="cycleDwQuote()">다른 명언 보기</button>
+        </div>
+        <p class="quote-body" id="dwQuoteText"></p>
+      </div>
+    </section>
 
-          <!-- Calendar Cells -->
-          <div id="monthly-calendar-grid" class="grid grid-cols-7 gap-1">
-            <!-- Injected by JS -->
+    <section class="view" id="view-stats">
+      <div class="card">
+        <div class="card-head"><h2 class="card-title">주간 활동 리포트 (월~일)</h2><span class="pill" id="weekRangeLabel">이번 주</span></div>
+        <div class="summary-3">
+          <div class="mini-stat"><div class="mini-stat-label">주간 누적</div><div class="mini-stat-val" id="weekSum">0점</div></div>
+          <div class="mini-stat"><div class="mini-stat-label">일 평균</div><div class="mini-stat-val" id="weekAvg">0점</div></div>
+          <div class="mini-stat"><div class="mini-stat-label">목표 달성</div><div class="mini-stat-val" id="weekGoalDays">0/7일</div></div>
+        </div>
+        <div class="alert-box alert-warn" id="weekendAlertBox"></div>
+        <div class="week-chart" id="weekChart"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2 class="card-title">월간 히트맵 달력</h2><span class="pill" id="monthSumBadge">월 0점</span></div>
+        <div class="cal-subbar">
+          <span class="cal-month-title" id="calMonthTitle"></span>
+          <div class="cal-nav-group">
+            <button type="button" class="mini-btn" onclick="shiftMonth(-1)">이전 달</button>
+            <button type="button" class="mini-btn" onclick="shiftMonth(1)">다음 달</button>
           </div>
         </div>
+        <div class="cal-dow"><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span><span>일</span></div>
+        <div class="cal-grid" id="calGrid"></div>
+        <div class="detail-box" id="calDetailBox">날짜를 누르면 세부 활동 내역이 표시됩니다.</div>
+      </div>
+    </section>
 
-        <!-- Selected Calendar Day Detail Drawer -->
-        <div id="cal-day-detail" class="bg-royal-pale/75 rounded-2xl p-3.5 border border-royal/25 flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <p id="cal-detail-date" class="text-xs font-extrabold text-navy">날짜를 선택하세요</p>
-            <p id="cal-detail-summary" class="text-[11px] text-slate-600 truncate mt-0.5">달력의 날짜를 누르면 상세 점수를 볼 수 있습니다.</p>
-          </div>
-          <button onclick="jumpToCalendarDay()" id="cal-edit-btn" type="button"
-            class="shrink-0 bg-navy text-white text-[11px] font-bold px-3 py-2 rounded-xl active:scale-95 transition">
-            해당 날짜 수정하기
-          </button>
+    <section class="view" id="view-guide">
+      <div class="card">
+        <div class="card-head"><h2 class="card-title">핵심 마인드셋</h2><span class="pill">원칙 정리</span></div>
+        <div class="acc-item open">
+          <button type="button" class="acc-trigger" onclick="toggleAcc(this)"><span>1. 통제 가능 vs 통제 불가능 영역</span><span>▾</span></button>
+          <div class="acc-body">타인 반응·노쇼·시장은 통제 불가능 영역이고, 오늘 실행하는 카톡·전화·대면 활동량만 통제 가능한 영역입니다.</div>
+        </div>
+        <div class="acc-item">
+          <button type="button" class="acc-trigger" onclick="toggleAcc(this)"><span>2. 내부 점검과 행동 밀도</span><span>▾</span></button>
+          <div class="acc-body">외부 탓보다 내 실행 밀도를 먼저 점검하고 다음 스케줄로 끊김 없이 이어가세요.</div>
+        </div>
+        <div class="acc-item">
+          <button type="button" class="acc-trigger" onclick="toggleAcc(this)"><span>3. 거절에 대한 단단한 기준</span><span>▾</span></button>
+          <div class="acc-body">거절은 다음 기회로 가는 과정입니다. 기대감에 흔들리지 않고 오늘 점수를 채우세요.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-share">
+      <div class="card">
+        <div class="card-head"><h2 class="card-title">카카오톡 단체방 공유 & 저장</h2><span class="pill">인카다이렉트</span></div>
+        <div class="action-btn-grid">
+          <button type="button" class="primary-btn" onclick="copyTodayReport()">오늘 점수 카톡 복사</button>
+          <button type="button" class="secondary-btn" onclick="copyWeekReport()">주간 리포트 카톡 복사</button>
+          <button type="button" class="secondary-btn" onclick="copySummaryReport()">마인드셋 요약 복사</button>
+          <button type="button" class="secondary-btn" onclick="downloadPng()">화면 PNG 저장</button>
+        </div>
+        <div class="kakao-card-box">
+          <div style="font-size:11px;font-weight:800;opacity:0.85;">KAKAO TALK BUSINESS CARD</div>
+          <div style="font-size:14px;font-weight:900;margin-top:2px;">인카다이렉트(INCAR DIRECT)</div>
+          <div style="font-size:11.5px;opacity:0.92;">카톡 복사 시 구간별 명언과 함께 하단에 포함됩니다.</div>
         </div>
       </div>
 
-      <!-- Demo Sample Data Toggle Button -->
-      <div class="pt-1 flex items-center justify-center">
-        <button onclick="toggleSampleData()" id="btn-sample-toggle" type="button"
-          class="text-[11px] font-bold text-royal bg-white border border-royal/25 px-4 py-2.5 rounded-xl hover:bg-royal-pale active:scale-95 transition shadow-2xs">
-          ✨ 예시 데이터 체험
-        </button>
+      <div class="card">
+        <div class="card-head"><h2 class="card-title">내 기록 백업 / 복원</h2><span class="pill">기기 이동용</span></div>
+        <div class="action-btn-grid">
+          <button type="button" class="secondary-btn" onclick="exportBackup()">백업 코드 생성</button>
+          <button type="button" class="secondary-btn" onclick="importBackup()">코드로 복원</button>
+        </div>
+        <textarea class="code-box" id="backupBox" placeholder="백업 코드를 생성해 복사하거나, 붙여넣은 뒤 [코드로 복원]을 누르세요."></textarea>
       </div>
-    </main>
-
-    <!-- ========================================================= -->
-    <!-- TAB 3: 핵심/화법 (Lecture Summary & Field Scripts)        -->
-    <!-- ========================================================= -->
-    <main id="tab-lecture" class="tab-panel px-4 pt-3.5 space-y-3.5">
-
-      <!-- Lecture Header Banner -->
-      <div class="hero-pattern rounded-3xl p-4 text-white border border-navy-light shadow-sm">
-        <div class="flex items-center gap-1.5 text-[10px] font-bold text-royal-soft mb-1">
-          <span class="bg-crimson text-white px-1.5 py-0.5 rounded text-[9.5px]">INCAR DIRECT</span>
-          <span>2026.12.09 특강 핵심 요약</span>
-          <span>·</span>
-          <span>신기수 단장님</span>
-        </div>
-        <h2 class="text-base font-extrabold leading-snug">
-          “통제 가능한 활동량을 점수화하면<br />영업 성과는 반드시 역전됩니다”
-        </h2>
-      </div>
-
-      <!-- Accordion 1: 핵심 원칙 -->
-      <details open class="group bg-white rounded-2xl border border-slate-200/90 overflow-hidden">
-        <summary class="list-none p-4 flex items-center justify-between cursor-pointer select-none">
-          <div class="flex items-center gap-2">
-            <span class="w-6 h-6 rounded-lg bg-navy text-white text-xs font-extrabold flex items-center justify-center">01</span>
-            <span class="text-[13px] font-extrabold text-navy">핵심 원칙: 통제 가능 영역 vs 불가능 영역</span>
-          </div>
-          <span class="text-royal font-bold text-sm group-open:rotate-180 transition-transform">▾</span>
-        </summary>
-        <div class="px-4 pb-4 space-y-2.5 text-xs leading-relaxed border-t border-slate-100 pt-3">
-          <div class="grid grid-cols-2 gap-2">
-            <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-              <strong class="text-slate-500 block mb-1">🚫 통제 불가 (신경 X)</strong>
-              <p class="text-[11px] text-slate-600">고객 노쇼·거절, 팀원 태도, 제도·경기 변화</p>
-            </div>
-            <div class="bg-royal-pale p-2.5 rounded-xl border border-royal/25">
-              <strong class="text-navy block mb-1">✅ 통제 가능 (100% 집중)</strong>
-              <p class="text-[11px] text-navy">오늘 TA 통화 수, 미팅 6개, 내 RP·프로필</p>
-            </div>
-          </div>
-          <p class="text-slate-700 bg-slatebg p-3 rounded-xl border border-slate-200/80">
-            <strong>🔍 외부 탓 금지 &amp; 내부 누수 점검:</strong> DB·시장 탓 대신 ① 내 RP 정립 ② 카톡 프로필 ③ 미팅 전날 안내 멘트를 먼저 점검하고, <strong>TA → 1차 → 2차</strong> 중 어디서 확률이 새는지 데이터로 확인하세요.
-          </p>
-        </div>
-      </details>
-
-      <!-- Accordion 2: 마인드셋 비유 -->
-      <details open class="group bg-white rounded-2xl border border-slate-200/90 overflow-hidden">
-        <summary class="list-none p-4 flex items-center justify-between cursor-pointer select-none">
-          <div class="flex items-center gap-2">
-            <span class="w-6 h-6 rounded-lg bg-navy text-white text-xs font-extrabold flex items-center justify-center">02</span>
-            <span class="text-[13px] font-extrabold text-navy">마인드셋 비유: 북어국 vs 샌드위치·토마토주스</span>
-          </div>
-          <span class="text-royal font-bold text-sm group-open:rotate-180 transition-transform">▾</span>
-        </summary>
-        <div class="px-4 pb-4 space-y-2 text-xs leading-relaxed border-t border-slate-100 pt-3">
-          <div class="bg-royal-pale/70 p-3 rounded-xl border border-royal/20">
-            <strong class="text-navy block mb-1">🍲 기대감을 낮추면 거절의 타격감이 사라진다</strong>
-            <p class="text-[11px] text-slate-700">과음 다음 날 북어국을 기대했다가 예쁜 샌드위치·토마토주스가 나오면 실망과 짜증이 납니다. 지인에게 '당연히 해주겠지'라는 기대감을 빼고 정보 전달자로 다가가면 거절을 당해도 흔들리지 않고 바로 다음 미팅으로 이동할 수 있습니다.</p>
-          </div>
-        </div>
-      </details>
-
-      <!-- Accordion 3: 현장 실전 사례 -->
-      <details open class="group bg-white rounded-2xl border border-slate-200/90 overflow-hidden">
-        <summary class="list-none p-4 flex items-center justify-between cursor-pointer select-none">
-          <div class="flex items-center gap-2">
-            <span class="w-6 h-6 rounded-lg bg-navy text-white text-xs font-extrabold flex items-center justify-center">03</span>
-            <span class="text-[13px] font-extrabold text-navy">현장 실전 사례 (치료비 현실 &amp; 역전 스토리)</span>
-          </div>
-          <span class="text-royal font-bold text-sm group-open:rotate-180 transition-transform">▾</span>
-        </summary>
-        <div class="px-4 pb-4 space-y-2.5 text-xs leading-relaxed border-t border-slate-100 pt-3">
-          <div class="bg-crimson-light/45 p-3 rounded-xl border border-crimson/20">
-            <strong class="text-navy block mb-1">🏥 폐암 3기·부친 폐암 4기 실제 치료비 현실</strong>
-            <p class="text-[11px] text-slate-700">폐암 3기 판정(암보험 2억 수령) 후 재발하여 표적항암제(월 450만·연 5천만 원)를 6년째 복용 중이며, 폐암 4기 부친은 면역항암제(연 약 1억 원)를 3년 반째 투약 중입니다. 담보 나열보다 실제 치료비 현실 스토리가 고객을 움직입니다.</p>
-          </div>
-          <div class="bg-slatebg p-3 rounded-xl border border-slate-200/80">
-            <strong class="text-navy block mb-1">🖥️ 망한 PC방 3개월 만석 반전 스토리</strong>
-            <p class="text-[11px] text-slate-700">상위 PC방 사장님 노하우(단골 이름 기억, 전용 헤드셋·키보드, 30분 물수건 라운딩)를 한 달간 그대로 이식해 3개월 만에 24시간 중 16~17시간 만석 매장으로 탈바꿈시켰습니다.</p>
-          </div>
-          <div class="bg-slatebg p-3 rounded-xl border border-slate-200/80">
-            <strong class="text-navy block mb-1">📈 연락처 40명 초보 설계사 &amp; DB 탓 팀원의 변화</strong>
-            <p class="text-[11px] text-slate-700">지인 40명뿐이던 초보 설계사가 산책길 애견인 전단지 점수로 첫 달 90만 원을 달성했고, DB 탓하던 팀원도 상담·RP·전날 안내 멘트 점검 후 160만 원대 성과로 올라섰습니다.</p>
-          </div>
-        </div>
-      </details>
-
-      <!-- Accordion 4: 킬러 세일즈 스크립트 3종 -->
-      <details open class="group bg-white rounded-2xl border border-slate-200/90 overflow-hidden">
-        <summary class="list-none p-4 flex items-center justify-between cursor-pointer select-none">
-          <div class="flex items-center gap-2">
-            <span class="w-6 h-6 rounded-lg bg-royal text-white text-xs font-extrabold flex items-center justify-center">04</span>
-            <span class="text-[13px] font-extrabold text-navy">킬러 세일즈 스크립트 3종 (원터치 복사)</span>
-          </div>
-          <span class="text-royal font-bold text-sm group-open:rotate-180 transition-transform">▾</span>
-        </summary>
-        <div class="px-4 pb-4 space-y-2.5 border-t border-slate-100 pt-3">
-          <!-- Script 1 -->
-          <div class="bg-navy text-white p-3.5 rounded-2xl space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-[11px] font-bold text-royal-soft">① 스토리 중심 암·항암 치료비 오프닝 화법</span>
-              <button onclick="copyMobileScript(0)" type="button" class="text-[10px] font-bold bg-royal hover:bg-royal/80 px-2.5 py-1 rounded-lg active:scale-95">화법 복사</button>
-            </div>
-            <p id="m-script-0" class="text-[11.5px] leading-relaxed text-white/95">
-              “저는 상담할 때 어려운 담보 이름을 쭉 읊어드리지 않아요. 대신 실제 사례를 먼저 말씀드립니다. 제 지인 형님이 폐암 3기 판정을 받고 표적항암제 알약만 한 달에 450만 원, 1년에 5천만 원씩 6년째 드시고 계세요. 치료가 길어지면 급여 기준도 바뀔 수 있어서, 아파도 돈 걱정 없이 치료받을 수 있는 구조를 미리 준비하셔야 합니다.”
-            </p>
-          </div>
-
-          <!-- Script 2 -->
-          <div class="bg-royal-pale/80 border border-royal/25 p-3.5 rounded-2xl space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-[11px] font-bold text-navy">② 활동량 점수화 &amp; 시간·장소 확정 TA 화법</span>
-              <button onclick="copyMobileScript(1)" type="button" class="text-[10px] font-bold bg-navy text-white px-2.5 py-1 rounded-lg active:scale-95">화법 복사</button>
-            </div>
-            <p id="m-script-1" class="text-[11.5px] leading-relaxed text-slate-800">
-              “그래, 말 나온 김에 얼굴 한번 보자! 이번 주 금요일 저녁이나 토요일 오전 중에 언제가 편해? 내가 그쪽 동네 지나갈 일 있는데 사무실 앞에서 커피 한 잔 딱 10분만 마시고 갈게!”
-            </p>
-          </div>
-
-          <!-- Script 3 -->
-          <div class="bg-slatebg border border-slate-200 p-3.5 rounded-2xl space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-[11px] font-bold text-royal">③ 가나다라 순 연락 &amp; 기대감 내려놓기 화법</span>
-              <button onclick="copyMobileScript(2)" type="button" class="text-[10px] font-bold bg-navy text-white px-2.5 py-1 rounded-lg active:scale-95">화법 복사</button>
-            </div>
-            <p id="m-script-2" class="text-[11.5px] leading-relaxed text-slate-800">
-              “형님, 다른 거 가입해달라는 말씀 안 드리고요. 자동차 보험 비교 견적만 한 번 내게 도와주십시오! (거절 10번에 청약 1건 공식 — 8번째 거절을 맞으면 ‘이제 두 번만 더 들으면 계약이다!’라고 생각하세요.)”
-            </p>
-          </div>
-        </div>
-      </details>
-
-      <!-- Accordion 5: 매일 아침 실행 체크리스트 (localStorage persisted) -->
-      <details open class="group bg-white rounded-2xl border border-slate-200/90 overflow-hidden">
-        <summary class="list-none p-4 flex items-center justify-between cursor-pointer select-none">
-          <div class="flex items-center gap-2">
-            <span class="w-6 h-6 rounded-lg bg-navy text-white text-xs font-extrabold flex items-center justify-center">05</span>
-            <span class="text-[13px] font-extrabold text-navy">매일 아침 실행 체크리스트</span>
-          </div>
-          <span class="text-royal font-bold text-sm group-open:rotate-180 transition-transform">▾</span>
-        </summary>
-        <div class="px-4 pb-4 space-y-2 border-t border-slate-100 pt-3">
-          <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slatebg border border-slate-200/80 cursor-pointer">
-            <input type="checkbox" id="chk-routine-0" onchange="saveChecklist()" class="mt-0.5 w-4 h-4 accent-[#0F2557]" />
-            <span class="text-[11.5px] text-slate-700 leading-snug"><strong class="text-navy">아침 자기확언 10번 외치기:</strong> “나는 상위 0.1% 최고의 보험 전문가다!”</span>
-          </label>
-          <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slatebg border border-slate-200/80 cursor-pointer">
-            <input type="checkbox" id="chk-routine-1" onchange="saveChecklist()" class="mt-0.5 w-4 h-4 accent-[#0F2557]" />
-            <span class="text-[11.5px] text-slate-700 leading-snug"><strong class="text-navy">웃는 표정 근육 훈련:</strong> 거울 보며 입꼬리 올리기 연습</span>
-          </label>
-          <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slatebg border border-slate-200/80 cursor-pointer">
-            <input type="checkbox" id="chk-routine-2" onchange="saveChecklist()" class="mt-0.5 w-4 h-4 accent-[#0F2557]" />
-            <span class="text-[11.5px] text-slate-700 leading-snug"><strong class="text-navy">틈새 시간 TA 실행:</strong> 아침 7~8시 출근길·이동 중 차 안·라면 끓이는 3분 전화 1통</span>
-          </label>
-          <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slatebg border border-slate-200/80 cursor-pointer">
-            <input type="checkbox" id="chk-routine-3" onchange="saveChecklist()" class="mt-0.5 w-4 h-4 accent-[#0F2557]" />
-            <span class="text-[11.5px] text-slate-700 leading-snug"><strong class="text-navy">전날 고객 안내 멘트 발송:</strong> 내일 만날 고객에게 전문가 인사·기사/영상 미리 전송</span>
-          </label>
-        </div>
-      </details>
-    </main>
-
-    <!-- ========================================================= -->
-    <!-- TAB 4: 공유/백업 (Share, PNG Export & Data Backup)        -->
-    <!-- ========================================================= -->
-    <main id="tab-share" class="tab-panel px-4 pt-3.5 space-y-3.5">
-
-      <!-- KakaoTalk / Team Chat Report Generator -->
-      <section class="bg-white rounded-3xl p-4 border border-slate-200/90 shadow-2xs space-y-3">
-        <div>
-          <span class="text-[10px] font-extrabold text-royal uppercase tracking-wider">INCAR DIRECT TEAM REPORT</span>
-          <h2 class="text-sm font-extrabold text-navy">팀 카톡방 공유용 텍스트 생성</h2>
-        </div>
-
-        <div class="grid grid-cols-3 gap-1.5">
-          <button onclick="selectShareType('today')" id="share-type-today" type="button"
-            class="py-2 rounded-xl text-[11px] font-extrabold bg-navy text-white transition">
-            오늘 활동 점수 보고
-          </button>
-          <button onclick="selectShareType('weekly')" id="share-type-weekly" type="button"
-            class="py-2 rounded-xl text-[11px] font-extrabold bg-royal-pale text-navy transition">
-            이번 주 활동 리포트
-          </button>
-          <button onclick="selectShareType('lecture')" id="share-type-lecture" type="button"
-            class="py-2 rounded-xl text-[11px] font-extrabold bg-royal-pale text-navy transition">
-            강의 핵심 요약본
-          </button>
-        </div>
-
-        <textarea id="share-preview-box" rows="8" readonly
-          class="w-full text-[11.5px] leading-relaxed bg-slatebg border border-slate-200 rounded-2xl p-3 text-slate-800 focus:outline-none"></textarea>
-
-        <button onclick="copyShareBoxText()" type="button"
-          class="w-full py-3 rounded-xl bg-navy hover:bg-navy-light active:scale-[0.99] text-white text-xs font-extrabold shadow-sm transition flex items-center justify-center gap-1.5">
-          <span>📋 카톡 공유용 텍스트 원터치 복사</span>
-        </button>
-      </section>
-
-      <!-- Save High-Res PNG Image & Print -->
-      <section class="bg-white rounded-3xl p-4 border border-slate-200/90 space-y-2.5">
-        <h2 class="text-sm font-extrabold text-navy">📸 화면 이미지(PNG) 저장 및 인쇄</h2>
-        <p class="text-[11px] text-slate-500 leading-relaxed">
-          현재 활동 점수판 또는 주간/월간 리포트를 고화질 이미지(PNG)로 저장하거나 PDF로 인쇄할 수 있습니다.
-        </p>
-        <div class="grid grid-cols-2 gap-2">
-          <button onclick="captureTabAsPNG('today')" type="button"
-            class="py-2.5 px-3 rounded-xl bg-royal-pale text-navy border border-royal/25 text-xs font-extrabold active:scale-95 transition">
-            오늘 점수 이미지 저장
-          </button>
-          <button onclick="captureTabAsPNG('stats')" type="button"
-            class="py-2.5 px-3 rounded-xl bg-royal-pale text-navy border border-royal/25 text-xs font-extrabold active:scale-95 transition">
-            주간/월간 이미지 저장
-          </button>
-        </div>
-        <button onclick="window.print()" type="button"
-          class="w-full py-2.5 rounded-xl bg-slatebg hover:bg-slate-200 text-navy border border-slate-200 text-xs font-bold active:scale-95 transition">
-          🖨️ 인쇄 / PDF 저장
-        </button>
-      </section>
-
-      <!-- Backup & Restore -->
-      <section class="bg-white rounded-3xl p-4 border border-slate-200/90 space-y-2.5">
-        <h2 class="text-sm font-extrabold text-navy">💾 데이터 백업 및 복원 (JSON 코드)</h2>
-        <p class="text-[11px] text-slate-500 leading-relaxed">
-          모바일 브라우저 캐시 삭제에 대비해 백업 코드를 복사해 나와의 채팅방에 안전하게 보관하세요.
-        </p>
-        <div class="grid grid-cols-2 gap-2">
-          <button onclick="exportBackupCode()" type="button"
-            class="py-2.5 rounded-xl bg-slatebg hover:bg-slate-200 text-navy text-xs font-bold active:scale-95 transition border border-slate-200">
-            백업 코드 복사하기
-          </button>
-          <button onclick="toggleRestoreArea()" type="button"
-            class="py-2.5 rounded-xl bg-slatebg hover:bg-slate-200 text-navy text-xs font-bold active:scale-95 transition border border-slate-200">
-            백업 코드 붙여넣기
-          </button>
-        </div>
-
-        <div id="restore-box" class="hidden space-y-2 pt-1">
-          <textarea id="restore-input" rows="3" placeholder="복사해둔 백업 코드를 여기에 붙여넣으세요..."
-            class="w-full text-[11px] bg-slatebg border border-slate-300 rounded-xl p-2.5 focus:outline-none focus:border-royal"></textarea>
-          <button onclick="importBackupCode()" type="button"
-            class="w-full py-2.5 rounded-xl bg-royal text-white text-xs font-extrabold active:scale-95 transition">
-            데이터 복원 실행
-          </button>
-        </div>
-      </section>
-
-      <!-- Official INCAR DIRECT Footer -->
-      <div class="text-center pt-1 pb-2">
-        <p class="text-[11px] font-extrabold text-navy">인카다이렉트 (INCAR DIRECT)</p>
-        <p class="text-[10px] text-slate-400 mt-0.5">영업 활동량 관리 &amp; 교육 요약 트래커</p>
-      </div>
-    </main>
-
-    <!-- ========================================================= -->
-    <!-- FIXED BOTTOM 4-TAB NAVIGATION BAR                         -->
-    <!-- ========================================================= -->
-    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white/95 backdrop-blur-md border-t border-slate-200 z-40 px-2 pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(15,37,87,0.06)]">
-      <div class="grid grid-cols-4 gap-1">
-        <button onclick="switchTab('today')" id="nav-today" type="button"
-          class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-navy bg-royal-pale font-extrabold transition">
-          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="9"></circle>
-            <path d="M12 7v5l3 3"></path>
-          </svg>
-          <span class="text-[11px]">오늘 점수</span>
-        </button>
-
-        <button onclick="switchTab('stats')" id="nav-stats" type="button"
-          class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-400 hover:text-navy font-semibold transition">
-          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-            <line x1="16" y1="2" x2="16" y2="6"></line>
-            <line x1="8" y1="2" x2="8" y2="6"></line>
-            <line x1="3" y1="10" x2="21" y2="10"></line>
-          </svg>
-          <span class="text-[11px]">주간/월간</span>
-        </button>
-
-        <button onclick="switchTab('lecture')" id="nav-lecture" type="button"
-          class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-400 hover:text-navy font-semibold transition">
-          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-          </svg>
-          <span class="text-[11px]">핵심/화법</span>
-        </button>
-
-        <button onclick="switchTab('share')" id="nav-share" type="button"
-          class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-400 hover:text-navy font-semibold transition">
-          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <circle cx="18" cy="5" r="3"></circle>
-            <circle cx="6" cy="12" r="3"></circle>
-            <circle cx="18" cy="19" r="3"></circle>
-            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
-            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
-          </svg>
-          <span class="text-[11px]">공유/백업</span>
-        </button>
-      </div>
-    </nav>
-
+    </section>
   </div>
 
-  <script>
-    // =========================================================
-    // STATE & STORAGE MANAGEMENT
-    // =========================================================
-    const STORAGE_KEY = 'incar_activity_tracker_v1';
-    const WEIGHTS = [1, 2, 3, 4, 5];
-    const DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
+  <nav class="bottom-nav">
+    <button type="button" class="nav-btn active" onclick="switchTab('today', this)"><span>🎯</span><span>오늘 점수</span></button>
+    <button type="button" class="nav-btn" onclick="switchTab('stats', this)"><span>📊</span><span>주간/월간</span></button>
+    <button type="button" class="nav-btn" onclick="switchTab('guide', this)"><span>💡</span><span>마인드셋</span></button>
+    <button type="button" class="nav-btn" onclick="switchTab('share', this)"><span>📤</span><span>공유/백업</span></button>
+  </nav>
 
-    let appState = {
-      dailyGoal: 75,
-      records: {}, // { 'YYYY-MM-DD': { counts: [0,0,0,0,0], memo: '' } }
-      checklist: [false, false, false, false],
-    };
-
-    // Date Helpers (Local Time Safe)
-    function formatDateKey(dateObj) {
-      const y = dateObj.getFullYear();
-      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
-      const d = String(dateObj.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
-    }
-
-    function formatDisplayDate(key) {
-      return key.replace(/-/g, '.');
-    }
-
-    function parseDateKey(key) {
-      const [y, m, d] = key.split('-').map(Number);
-      return new Date(y, m - 1, d);
-    }
-
-    const TODAY_DATE = new Date();
-    const TODAY_KEY = formatDateKey(TODAY_DATE);
-
-    let selectedDateKey = TODAY_KEY;
-    let statsMode = 'weekly'; // 'weekly' | 'monthly'
-    let weekRefDate = new Date(TODAY_DATE);
-    let monthRefYear = TODAY_DATE.getFullYear();
-    let monthRefMonth = TODAY_DATE.getMonth(); // 0-indexed
-    let selectedCalDateKey = TODAY_KEY;
-    let currentShareType = 'today';
-
-    // Load from localStorage
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === 'object') {
-            appState.dailyGoal = parsed.dailyGoal || 75;
-            appState.records = parsed.records || {};
-            appState.checklist = Array.isArray(parsed.checklist) ? parsed.checklist : [false, false, false, false];
-          }
-        }
-      } catch (e) {
-        console.error('Failed to load state', e);
-      }
-    }
-
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-      } catch (e) {
-        console.error('Failed to save state', e);
-      }
-    }
-
-    function getRecord(dateKey) {
-      if (!appState.records[dateKey]) {
-        return { counts: [0, 0, 0, 0, 0], memo: '' };
-      }
-      return {
-        counts: [...(appState.records[dateKey].counts || [0, 0, 0, 0, 0])],
-        memo: appState.records[dateKey].memo || '',
+  <div class="toast" id="toast"></div>
+    <script>
+    (function () {
+      const STORAGE_KEY = "incar_activity_routine_135_v2";
+      const SAMPLE_KEY = "incar_activity_routine_135_sample_v2";
+      const QUOTES = {
+        under30: [
+          "성공은 우연이 아니라, 아무도 보지 않을 때 쌓아 올린 태도의 총합이다.",
+          "바람이 불지 않을 때 노를 젓는 사람만이, 바람이 불 때 돛을 올릴 자격이 있다.",
+          "변명은 순간의 자존심을 지켜주지만, 결국 인생의 주도권을 빼앗아 간다.",
+          "통제할 수 있는 통화 한 번과 만남 한 번이 흐름을 바꾼다.",
+          "30점을 향해 첫 점수를 올리는 지금이 가장 중요한 출발점이다."
+        ],
+        tier30to49: [
+          "30점의 기준선을 넘긴 오늘, 작은 움직임이 단단한 리듬으로 바뀌고 있다.",
+          "물방울이 바위를 뚫는 것은 힘이 세서가 아니라, 멈추지 않고 같은 자리를 두드리기 때문이다.",
+          "꾸준함은 평범한 사람을 비범한 경지로 이끌어 주는 가장 조용하고 강력한 힘이다.",
+          "30점을 넘어선 발걸음이 이제 50점 고지를 향해 나아가고 있다.",
+          "흔들리지 않는 루틴이 쌓일 때 결과는 자연스럽게 뒤따른다."
+        ],
+        tier50to69: [
+          "50점 고지를 넘어선 오늘, 당신의 행동 밀도가 주변의 공기를 바꾸고 있다.",
+          "움직인 만큼 확률이 쌓이고, 확률이 쌓인 만큼 성과가 따라온다.",
+          "50점을 넘긴 오늘, 이제 70점 최고 구간까지 손에 닿았다.",
+          "남들이 망설일 때 한 번 더 통화하고 한 번 더 만난 오늘이 차이를 만든다.",
+          "단단한 루틴 위에서 성과는 우연이 아니라 필연이 된다."
+        ],
+        tier70plus: [
+          "70점 이상 최고 구간 달성! 압도적인 실행력이 그 어떤 재능보다 눈부시다.",
+          "세상은 언제나 말로 설명하는 사람이 아니라, 행동으로 증명하는 사람의 편에 선다.",
+          "자신의 기준을 타협하지 않고 끝까지 밀어붙인 하루는, 스스로를 빛나게 하는 훈장이 된다.",
+          "압도적인 양이 질적인 변화를 이끌어낸다는 진리를 오늘 증명했다.",
+          "70점의 벽을 넘어선 오늘의 기준이 내일의 성과를 만든다."
+        ]
       };
-    }
 
-    function calcScore(counts) {
-      return counts.reduce((sum, c, idx) => sum + c * WEIGHTS[idx], 0);
-    }
+      let quoteOffset = 0, isSampleMode = false;
+      let state = loadState();
+      let selectedDateKey = toDateKey(new Date());
+      let calYear = new Date().getFullYear(), calMonth = new Date().getMonth();
 
-    // Toast Notification
-    function showToast(msg) {
-      const toast = document.getElementById('toast');
-      document.getElementById('toast-msg').textContent = msg;
-      toast.classList.remove('opacity-0', '-translate-y-2');
-      toast.classList.add('opacity-100', 'translate-y-0');
-
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => {
-        toast.classList.add('opacity-0', '-translate-y-2');
-        toast.classList.remove('opacity-100', 'translate-y-0');
-      }, 2200);
-    }
-
-    // =========================================================
-    // TAB NAVIGATION
-    // =========================================================
-    function switchTab(tabName) {
-      document.querySelectorAll('.tab-panel').forEach((el) => el.classList.remove('active'));
-      document.getElementById(`tab-${tabName}`).classList.add('active');
-
-      document.querySelectorAll('.nav-btn').forEach((btn) => {
-        btn.className = 'nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-400 hover:text-navy font-semibold transition';
-      });
-      const activeNav = document.getElementById(`nav-${tabName}`);
-      activeNav.className = 'nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-navy bg-royal-pale font-extrabold transition';
-
-      if (tabName === 'today') renderTodayTab();
-      if (tabName === 'stats') renderStatsTab();
-      if (tabName === 'lecture') renderChecklist();
-      if (tabName === 'share') updateSharePreview();
-
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    // =========================================================
-    // TAB 1: TODAY SCORE TRACKER LOGIC
-    // =========================================================
-    function changeDate(offsetDays) {
-      const d = parseDateKey(selectedDateKey);
-      d.setDate(d.getDate() + offsetDays);
-      selectedDateKey = formatDateKey(d);
-      cancelResetDay();
-      renderTodayTab();
-    }
-
-    function goToday() {
-      selectedDateKey = TODAY_KEY;
-      cancelResetDay();
-      renderTodayTab();
-      showToast('오늘 날짜로 이동했습니다.');
-    }
-
-    function setDailyGoal(goal) {
-      appState.dailyGoal = goal;
-      saveState();
-      renderTodayTab();
-      showToast(`일일 목표가 ${goal}점으로 설정되었습니다.`);
-    }
-
-    function adjustScore(tierIdx, delta) {
-      const rec = getRecord(selectedDateKey);
-      rec.counts[tierIdx] = Math.max(0, rec.counts[tierIdx] + delta);
-      appState.records[selectedDateKey] = rec;
-      saveState();
-      renderTodayTab();
-    }
-
-    function saveMemo() {
-      const rec = getRecord(selectedDateKey);
-      rec.memo = document.getElementById('daily-memo').value;
-      appState.records[selectedDateKey] = rec;
-      saveState();
-    }
-
-    function explicitSaveToday() {
-      saveMemo();
-      const rec = getRecord(selectedDateKey);
-      const score = calcScore(rec.counts);
-      showToast(`${formatDisplayDate(selectedDateKey)} 활동 ${score}점 저장 완료!`);
-    }
-
-    function confirmResetSelectedDay() {
-      document.getElementById('reset-confirm-bar').classList.remove('hidden');
-    }
-
-    function cancelResetDay() {
-      document.getElementById('reset-confirm-bar').classList.add('hidden');
-    }
-
-    function executeResetSelectedDay() {
-      appState.records[selectedDateKey] = { counts: [0, 0, 0, 0, 0], memo: '' };
-      saveState();
-      cancelResetDay();
-      renderTodayTab();
-      showToast('해당 날짜의 활동 점수를 초기화했습니다.');
-    }
-
-    function renderTodayTab() {
-      const dateObj = parseDateKey(selectedDateKey);
-      const dayIdx = dateObj.getDay();
-      const dayName = DAY_NAMES[dayIdx];
-      document.getElementById('selected-date-label').textContent = `${formatDisplayDate(selectedDateKey)} (${dayName})`;
-
-      // Weekend badge
-      const wkBadge = document.getElementById('weekend-badge');
-      if (dayIdx === 0 || dayIdx === 6) {
-        wkBadge.classList.remove('hidden');
-      } else {
-        wkBadge.classList.add('hidden');
+      function toDateKey(d) {
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
       }
-
-      // Highlight today button
-      const btnToday = document.getElementById('btn-go-today');
-      if (selectedDateKey === TODAY_KEY) {
-        btnToday.className = 'text-[11px] font-extrabold bg-navy text-white px-2.5 py-1 rounded-lg';
-      } else {
-        btnToday.className = 'text-[11px] font-bold bg-royal-pale text-royal px-2.5 py-1 rounded-lg active:scale-95 transition';
+      function parseDateKey(k) { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); }
+      function formatKoreanDate(k) {
+        const d = parseDateKey(k); const days = ["일", "월", "화", "수", "목", "금", "토"];
+        return `${d.getMonth() + 1}월 ${d.getDate()}일 (${days[d.getDay()]})`;
       }
-
-      // Goal pills styling
-      document.querySelectorAll('.goal-pill').forEach((btn) => {
-        const g = Number(btn.getAttribute('data-goal'));
-        if (g === appState.dailyGoal) {
-          btn.className = 'goal-pill flex-1 py-2 rounded-xl text-xs font-extrabold bg-navy text-white border border-navy shadow-2xs transition';
-        } else {
-          btn.className = 'goal-pill flex-1 py-2 rounded-xl text-xs font-bold bg-white text-navy border border-slate-200 hover:bg-royal-pale transition';
-        }
-      });
-
-      const rec = getRecord(selectedDateKey);
-      const total = calcScore(rec.counts);
-      const goal = appState.dailyGoal;
-      const pct = Math.round((total / goal) * 100);
-      const clampedPct = Math.min(100, pct);
-
-      // Update counts, subtotals & memo
-      rec.counts.forEach((c, idx) => {
-        document.getElementById(`act-count-${idx}`).textContent = c;
-        document.getElementById(`act-sub-${idx}`).textContent = `${c * WEIGHTS[idx]}점`;
-      });
-      document.getElementById('daily-memo').value = rec.memo;
-
-      // Update circular ring (circumference = 2 * pi * 40 = 251.2)
-      const circumference = 251.2;
-      const offset = circumference - (clampedPct / 100) * circumference;
-      const ringEl = document.getElementById('score-ring');
-      ringEl.style.strokeDashoffset = offset;
-      ringEl.style.stroke = total >= goal ? '#34D399' : '#60A5FA';
-
-      document.getElementById('today-linear-bar').style.width = `${clampedPct}%`;
-      document.getElementById('today-total-score').textContent = total;
-      document.getElementById('today-goal-text').textContent = goal;
-      document.getElementById('today-percent-pill').textContent = `${pct}%`;
-
-      const statusPill = document.getElementById('today-status-pill');
-      const remText = document.getElementById('today-remaining-text');
-
-      if (total >= goal) {
-        statusPill.textContent = '🎉 일일 목표 돌파!';
-        statusPill.className = 'text-[11px] font-extrabold bg-emerald-400 text-navy-dark px-2.5 py-0.5 rounded-full';
-        remText.innerHTML = `목표 대비 <strong class="text-emerald-300 font-extrabold">+${total - goal}점</strong> 초과 달성했습니다!`;
-      } else {
-        const diff = goal - total;
-        if (total === 0) {
-          statusPill.textContent = '시작! TA 1통부터';
-        } else if (pct < 50) {
-          statusPill.textContent = '리듬 상승 중!';
-        } else {
-          statusPill.textContent = '목표 임박! 스퍼트';
-        }
-        statusPill.className = 'text-[11px] font-extrabold bg-royal text-white px-2.5 py-0.5 rounded-full';
-        remText.innerHTML = `목표까지 <strong class="text-royal-soft font-extrabold">${diff}점</strong> 남았습니다.`;
-      }
-    }
-
-    // =========================================================
-    // TAB 2: WEEKLY & MONTHLY STATS LOGIC
-    // =========================================================
-    function setStatsMode(mode) {
-      statsMode = mode;
-      const btnW = document.getElementById('btn-mode-weekly');
-      const btnM = document.getElementById('btn-mode-monthly');
-      const viewW = document.getElementById('view-weekly');
-      const viewM = document.getElementById('view-monthly');
-
-      if (mode === 'weekly') {
-        btnW.className = 'py-2 rounded-xl text-xs font-extrabold bg-navy text-white shadow-2xs transition';
-        btnM.className = 'py-2 rounded-xl text-xs font-extrabold text-slate-500 hover:text-navy transition';
-        viewW.classList.remove('hidden');
-        viewM.classList.add('hidden');
-      } else {
-        btnM.className = 'py-2 rounded-xl text-xs font-extrabold bg-navy text-white shadow-2xs transition';
-        btnW.className = 'py-2 rounded-xl text-xs font-extrabold text-slate-500 hover:text-navy transition';
-        viewM.classList.remove('hidden');
-        viewW.classList.add('hidden');
-      }
-      renderStatsTab();
-    }
-
-    function getMondayOfWeek(d) {
-      const date = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-      const day = date.getDay(); // 0=Sun, 1=Mon...
-      const diff = day === 0 ? -6 : 1 - day;
-      date.setDate(date.getDate() + diff);
-      return date;
-    }
-
-    function changeWeek(deltaWeeks) {
-      weekRefDate.setDate(weekRefDate.getDate() + deltaWeeks * 7);
-      renderWeeklyView();
-    }
-
-    function goCurrentWeek() {
-      weekRefDate = new Date(TODAY_DATE);
-      renderWeeklyView();
-    }
-
-    function changeMonth(deltaMonths) {
-      monthRefMonth += deltaMonths;
-      if (monthRefMonth < 0) {
-        monthRefMonth = 11;
-        monthRefYear--;
-      } else if (monthRefMonth > 11) {
-        monthRefMonth = 0;
-        monthRefYear++;
-      }
-      renderMonthlyView();
-    }
-
-    function renderStatsTab() {
-      if (statsMode === 'weekly') {
-        renderWeeklyView();
-      } else {
-        renderMonthlyView();
-      }
-    }
-
-    function renderWeeklyView() {
-      const monday = getMondayOfWeek(weekRefDate);
-      const sunday = new Date(monday);
-      sunday.setDate(monday.getDate() + 6);
-
-      const weekOfMonth = Math.ceil((monday.getDate() + new Date(monday.getFullYear(), monday.getMonth(), 1).getDay()) / 7);
-      document.getElementById('week-title-label').textContent = `${monday.getFullYear()}년 ${monday.getMonth() + 1}월 ${weekOfMonth}주차`;
-      document.getElementById('week-range-label').textContent =
-        `${String(monday.getMonth() + 1).padStart(2, '0')}.${String(monday.getDate()).padStart(2, '0')}(월) ~ ${String(sunday.getMonth() + 1).padStart(2, '0')}.${String(sunday.getDate()).padStart(2, '0')}(일)`;
-
-      const goal = appState.dailyGoal;
-      const weeklyTarget = goal * 5;
-      document.getElementById('wk-target').textContent = weeklyTarget;
-      document.getElementById('wk-chart-goal-lbl').textContent = goal;
-
-      let totalScore = 0;
-      let hitDays = 0;
-      let activeDays = 0;
-      let ptsTA = 0;     // 1pt + 2pt
-      let ptsMeet = 0;   // 3pt + 4pt
-      let ptsDoc = 0;    // 5pt
-
-      const barsContainer = document.getElementById('weekly-bars');
-      barsContainer.innerHTML = '';
-
-      const dayLabels = ['월', '화', '수', '목', '금', '토', '일'];
-      const dayScores = [];
-
-      for (let i = 0; i < 7; i++) {
-        const cur = new Date(monday);
-        cur.setDate(monday.getDate() + i);
-        const key = formatDateKey(cur);
-        const rec = getRecord(key);
-        const score = calcScore(rec.counts);
-
-        dayScores.push({ key, score, label: dayLabels[i], isToday: key === TODAY_KEY, isWeekend: i >= 5 });
-        totalScore += score;
-        if (score > 0) activeDays++;
-        if (score >= goal) hitDays++;
-
-        ptsTA += rec.counts[0] * 1 + rec.counts[1] * 2;
-        ptsMeet += rec.counts[2] * 3 + rec.counts[3] * 4;
-        ptsDoc += rec.counts[4] * 5;
-      }
-
-      const maxScale = Math.max(goal * 1.15, ...dayScores.map((d) => d.score), 50);
-      // Position dashed target line proportionally inside the 96px (h-24) bar track
-      const targetRatio = Math.min(1, goal / maxScale);
-      const targetBottomPx = Math.round(28 + targetRatio * 92);
-      document.getElementById('wk-target-line').style.bottom = `${targetBottomPx}px`;
-
-      dayScores.forEach((item) => {
-        const heightPct = item.score === 0 ? 4 : Math.min(100, Math.round((item.score / maxScale) * 100));
-        let barColor = 'bg-slate-200';
-        if (item.score >= goal) barColor = 'bg-navy';
-        else if (item.score >= goal * 0.6) barColor = 'bg-royal';
-        else if (item.score > 0) barColor = 'bg-royal-soft';
-
-        const col = document.createElement('button');
-        col.type = 'button';
-        col.onclick = () => {
-          selectedDateKey = item.key;
-          switchTab('today');
-        };
-        col.className = 'flex flex-col items-center justify-end h-full gap-1 group focus:outline-none';
-        col.innerHTML = `
-          <span class="text-[10px] font-extrabold ${item.score >= goal ? 'text-crimson' : 'text-navy'}">${item.score}</span>
-          <div class="w-full max-w-[26px] h-24 bg-slatebg rounded-xl flex items-end overflow-hidden p-0.5 border ${item.isToday ? 'border-royal ring-1 ring-royal/30' : 'border-slate-100'}">
-            <div class="w-full ${barColor} rounded-lg transition-all duration-300" style="height: ${heightPct}%"></div>
-          </div>
-          <span class="text-[11px] font-bold ${item.isToday ? 'bg-navy text-white px-1.5 rounded-md' : item.isWeekend ? 'text-crimson' : 'text-slate-500'}">${item.label}</span>
-        `;
-        barsContainer.appendChild(col);
-      });
-
-      document.getElementById('wk-total').textContent = totalScore;
-      document.getElementById('wk-avg').textContent = activeDays > 0 ? Math.round(totalScore / activeDays) : 0;
-      document.getElementById('wk-hit-days').textContent = hitDays;
-
-      // Weekday Deficit -> Weekend Catch-up message
-      const deficit = Math.max(0, weeklyTarget - totalScore);
-      const defTitle = document.getElementById('wk-deficit-title');
-      const defDesc = document.getElementById('wk-deficit-desc');
-      if (deficit === 0) {
-        defTitle.textContent = '🏆 주간 활동 목표 완벽 달성!';
-        defDesc.textContent = `주간 기준(${weeklyTarget}점)을 돌파했습니다. 이 밀도 그대로 상위 0.1% 루틴을 이어가세요!`;
-      } else {
-        defTitle.textContent = `평일 부족 점수 ${deficit}점 — 주말 활동으로 보충하기`;
-        defDesc.textContent = `주중 미달 점수는 주말 TA(1~2점)와 안부 만남(3점)으로 채우면 주간 루틴이 무너지지 않습니다!`;
-      }
-
-      // Activity Mix Bar
-      const sumMix = ptsTA + ptsMeet + ptsDoc;
-      if (sumMix === 0) {
-        document.getElementById('mix-bar-ta').style.width = '34%';
-        document.getElementById('mix-bar-meet').style.width = '33%';
-        document.getElementById('mix-bar-doc').style.width = '33%';
-        document.getElementById('mix-pct-ta').textContent = '0%';
-        document.getElementById('mix-pct-meet').textContent = '0%';
-        document.getElementById('mix-pct-doc').textContent = '0%';
-      } else {
-        const p1 = Math.round((ptsTA / sumMix) * 100);
-        const p2 = Math.round((ptsMeet / sumMix) * 100);
-        const p3 = Math.max(0, 100 - p1 - p2);
-        document.getElementById('mix-bar-ta').style.width = `${p1}%`;
-        document.getElementById('mix-bar-meet').style.width = `${p2}%`;
-        document.getElementById('mix-bar-doc').style.width = `${p3}%`;
-        document.getElementById('mix-pct-ta').textContent = `${p1}%`;
-        document.getElementById('mix-pct-meet').textContent = `${p2}%`;
-        document.getElementById('mix-pct-doc').textContent = `${p3}%`;
-      }
-    }
-
-    function renderMonthlyView() {
-      document.getElementById('month-title-label').textContent = `${monthRefYear}년 ${monthRefMonth + 1}월`;
-
-      const firstDay = new Date(monthRefYear, monthRefMonth, 1);
-      const lastDay = new Date(monthRefYear, monthRefMonth + 1, 0);
-      const startDow = firstDay.getDay();
-      const totalDays = lastDay.getDate();
-
-      let moTotal = 0;
-      let moActive = 0;
-      let moBest = 0;
-
-      const grid = document.getElementById('monthly-calendar-grid');
-      grid.innerHTML = '';
-
-      for (let e = 0; e < startDow; e++) {
-        const emptyCell = document.createElement('div');
-        emptyCell.className = 'h-12 rounded-xl bg-transparent';
-        grid.appendChild(emptyCell);
-      }
-
-      for (let d = 1; d <= totalDays; d++) {
-        const dateObj = new Date(monthRefYear, monthRefMonth, d);
-        const key = formatDateKey(dateObj);
-        const rec = getRecord(key);
-        const score = calcScore(rec.counts);
-
-        moTotal += score;
-        if (score > 0) moActive++;
-        if (score > moBest) moBest = score;
-
-        // Heatmap intensity (INCAR DIRECT Blue/Navy scale)
-        let cellBg = 'bg-slate-100 text-slate-500';
-        let scoreColor = 'text-slate-400';
-        if (score >= 75) {
-          cellBg = 'bg-navy text-white font-extrabold';
-          scoreColor = 'text-royal-soft';
-        } else if (score >= 50) {
-          cellBg = 'bg-royal text-white font-bold';
-          scoreColor = 'text-blue-100';
-        } else if (score >= 30) {
-          cellBg = 'bg-blue-200 text-navy font-bold';
-          scoreColor = 'text-navy';
-        } else if (score > 0) {
-          cellBg = 'bg-royal-pale text-navy font-semibold';
-          scoreColor = 'text-royal';
-        }
-
-        const isSelected = key === selectedCalDateKey;
-        const isToday = key === TODAY_KEY;
-
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.onclick = () => {
-          selectedCalDateKey = key;
-          renderMonthlyView();
-        };
-        btn.className = `h-12 rounded-xl flex flex-col items-center justify-center p-1 transition active:scale-90 ${cellBg} ${
-          isSelected ? 'ring-2 ring-crimson scale-[1.03]' : ''
-        } ${isToday ? 'border border-royal' : ''}`;
-
-        btn.innerHTML = `
-          <span class="text-[11px] leading-none">${d}</span>
-          <span class="text-[10px] font-extrabold mt-1 leading-none ${scoreColor}">${score > 0 ? score : '-'}</span>
-        `;
-        grid.appendChild(btn);
-      }
-
-      document.getElementById('mo-total').textContent = moTotal;
-      document.getElementById('mo-active-days').textContent = moActive;
-      document.getElementById('mo-best').textContent = moBest;
-
-      // Update detail drawer for selectedCalDateKey
-      const selRec = getRecord(selectedCalDateKey);
-      const selScore = calcScore(selRec.counts);
-      const selDateObj = parseDateKey(selectedCalDateKey);
-      document.getElementById('cal-detail-date').textContent =
-        `${formatDisplayDate(selectedCalDateKey)} (${DAY_NAMES[selDateObj.getDay()]}) · 총 ${selScore}점`;
-      document.getElementById('cal-detail-summary').textContent =
-        selScore === 0
-          ? '기록된 활동이 없습니다. 수정 버튼을 눌러 입력해보세요.'
-          : `전화 ${selRec.counts[0]} · 약속 ${selRec.counts[1]} · 만남 ${selRec.counts[2]} · 토크 ${selRec.counts[3]} · 서류 ${selRec.counts[4]}`;
-    }
-
-    function jumpToCalendarDay() {
-      selectedDateKey = selectedCalDateKey;
-      switchTab('today');
-    }
-
-    // Demo Sample Data Toggle
-    let hasSampleInjected = false;
-    function toggleSampleData() {
-      const btn = document.getElementById('btn-sample-toggle');
-      if (!hasSampleInjected) {
-        const monday = getMondayOfWeek(TODAY_DATE);
-        const samplePatterns = [
-          [25, 4, 2, 2, 2], // 57점
-          [32, 5, 3, 2, 3], // 74점
-          [35, 6, 3, 2, 3], // 79점
-          [20, 3, 2, 1, 2], // 46점
-          [30, 5, 2, 2, 3], // 69점
-          [18, 3, 2, 1, 1], // 39점 (주말 보충)
-        ];
-        for (let i = 0; i < 6; i++) {
-          const d = new Date(monday);
-          d.setDate(monday.getDate() + i);
-          const k = formatDateKey(d);
-          if (calcScore(getRecord(k).counts) === 0) {
-            appState.records[k] = {
-              counts: samplePatterns[i],
-              memo: '예시 데이터 (가나다라 순 TA & 미팅 루틴)',
-            };
-          }
-        }
-        saveState();
-        hasSampleInjected = true;
-        btn.textContent = '↩️ 내 데이터로 복귀';
-        renderStatsTab();
-        showToast('이번 주 예시 활동 데이터가 적용되었습니다.');
-      } else {
-        Object.keys(appState.records).forEach((k) => {
-          if (appState.records[k].memo && appState.records[k].memo.includes('예시 데이터')) {
-            delete appState.records[k];
-          }
-        });
-        saveState();
-        hasSampleInjected = false;
-        btn.textContent = '✨ 예시 데이터 체험';
-        renderStatsTab();
-        renderTodayTab();
-        showToast('내 실제 데이터로 복귀했습니다.');
-      }
-    }
-
-    // =========================================================
-    // TAB 3: SCRIPT COPY & CHECKLIST PERSISTENCE
-    // =========================================================
-    function copyMobileScript(idx) {
-      const text = document.getElementById(`m-script-${idx}`).innerText.trim();
-      fallbackCopy(text, `화법 ${idx + 1}번이 복사되었습니다!`);
-    }
-
-    function saveChecklist() {
-      appState.checklist = [0, 1, 2, 3].map((i) => document.getElementById(`chk-routine-${i}`).checked);
-      saveState();
-    }
-
-    function renderChecklist() {
-      [0, 1, 2, 3].forEach((i) => {
-        const el = document.getElementById(`chk-routine-${i}`);
-        if (el) el.checked = Boolean(appState.checklist[i]);
-      });
-    }
-
-    // =========================================================
-    // TAB 4: SHARE, PNG CAPTURE & BACKUP
-    // =========================================================
-    function selectShareType(type) {
-      currentShareType = type;
-      ['today', 'weekly', 'lecture'].forEach((t) => {
-        const el = document.getElementById(`share-type-${t}`);
-        if (t === type) {
-          el.className = 'py-2 rounded-xl text-[11px] font-extrabold bg-navy text-white transition';
-        } else {
-          el.className = 'py-2 rounded-xl text-[11px] font-extrabold bg-royal-pale text-navy transition';
-        }
-      });
-      updateSharePreview();
-    }
-
-    function updateSharePreview() {
-      const box = document.getElementById('share-preview-box');
-      if (currentShareType === 'today') {
-        const rec = getRecord(selectedDateKey);
-        const total = calcScore(rec.counts);
-        const dObj = parseDateKey(selectedDateKey);
-        box.value = `[인카다이렉트 | 오늘 활동 점수 보고]
-📅 ${formatDisplayDate(selectedDateKey)} (${DAY_NAMES[dObj.getDay()]})
-🎯 오늘 점수: ${total}점 / 목표 ${appState.dailyGoal}점 (${Math.round((total / appState.dailyGoal) * 100)}%)
-
-• 전화 TA 시도(1점): ${rec.counts[0]}건 (${rec.counts[0] * 1}점)
-• 약속 확정 TA(2점): ${rec.counts[1]}건 (${rec.counts[1] * 2}점)
-• 대면 만남(3점): ${rec.counts[2]}건 (${rec.counts[2] * 3}점)
-• 보험 토크 연결(4점): ${rec.counts[3]}건 (${rec.counts[3] * 4}점)
-• 서류 상담·전달(5점): ${rec.counts[4]}건 (${rec.counts[4] * 5}점)
-${rec.memo ? `\n📝 메모: ${rec.memo}` : ''}
-"통제 가능한 행동에만 집중! 오늘도 해냈습니다."`;
-      } else if (currentShareType === 'weekly') {
-        const monday = getMondayOfWeek(weekRefDate);
-        let sum = 0;
-        let lines = [];
-        const dNames = ['월', '화', '수', '목', '금', '토', '일'];
-        for (let i = 0; i < 7; i++) {
-          const cur = new Date(monday);
-          cur.setDate(monday.getDate() + i);
-          const sc = calcScore(getRecord(formatDateKey(cur)).counts);
-          sum += sc;
-          lines.push(`${dNames[i]}: ${sc}점`);
-        }
-        box.value = `[인카다이렉트 | 주간 활동량 리포트]
-🗓️ 기준 주간: ${formatDisplayDate(formatDateKey(monday))} 주차
-🏆 주간 누적 총점: ${sum}점
-
-📊 요일별 현황
-${lines.join(' / ')}
-
-💡 평일 부족 점수는 주말 활동으로 보충하기!`;
-      } else {
-        box.value = `[인카다이렉트 | 신기수 단장님 특강 핵심 요약]
-📅 2026.12.09 · 영업 활동량과 루틴
-
-1. 통제 가능 영역 집중: 고객 노쇼·제도 변화 대신 내 통화 수·만남 수만 통제하기
-2. 기대감 내려놓기(북어국 vs 샌드위치): 정보 전달자로 다가가야 거절 타격감이 없다
-3. 담보 대신 실제 스토리: 폐암·항암 치료비 현실 사례로 고객 스스로 필요성 느끼게 하기
-4. 활동량 점수화 루틴: 전화 1 / 약속 2 / 만남 3 / 보험토크 4 / 서류상담 5 (청약 점수 별도 X)`;
-      }
-    }
-
-    function copyShareBoxText() {
-      const text = document.getElementById('share-preview-box').value;
-      fallbackCopy(text, '카톡 공유용 텍스트가 복사되었습니다!');
-    }
-
-    async function captureTabAsPNG(targetTab) {
-      switchTab(targetTab);
-      showToast('고화질 PNG 이미지를 생성 중입니다...');
-
-      setTimeout(async () => {
+      function loadState() {
         try {
-          const root = document.getElementById('app-capture-root');
-          const nav = root.querySelector('nav');
-          nav.style.display = 'none';
+          const r = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+          return { goal: Number(r.goal) || 30, records: r.records && typeof r.records === "object" ? r.records : {} };
+        } catch (e) { return { goal: 30, records: {} }; }
+      }
+      function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+      function getActiveState() {
+        if (!isSampleMode) return state;
+        const cached = sessionStorage.getItem(SAMPLE_KEY);
+        if (cached) return JSON.parse(cached);
+        const now = new Date(), recs = {};
+        for (let i = 0; i < 14; i++) {
+          const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+          recs[toDateKey(dt)] = { kakao: 6 + (i % 5), call: 5 + (i % 6), meet: 2 + (i % 4) };
+        }
+        const sample = { goal: 30, records: recs };
+        sessionStorage.setItem(SAMPLE_KEY, JSON.stringify(sample));
+        return sample;
+      }
+      function mutateState(fn) {
+        if (isSampleMode) {
+          const s = getActiveState(); fn(s); sessionStorage.setItem(SAMPLE_KEY, JSON.stringify(s));
+        } else { fn(state); saveState(); }
+      }
+      function getRec(k, st = getActiveState()) {
+        const r = st.records[k] || {};
+        return { kakao: Math.max(0, Number(r.kakao) || 0), call: Math.max(0, Number(r.call) || 0), meet: Math.max(0, Number(r.meet) || 0) };
+      }
+      function getScore(r) { return r.kakao * 1 + r.call * 3 + r.meet * 5; }
+      function getQuoteObj(score) {
+        const key = score < 30 ? "under30" : score < 50 ? "tier30to49" : score < 70 ? "tier50to69" : "tier70plus";
+        const label = score < 30 ? "[30점 미만 · 1구간 명언]" : score < 50 ? "[30~49점 · 2구간 명언]" : score < 70 ? "[50~69점 · 3구간 명언]" : "[70점 이상 · 최고 구간 명언]";
+        const list = QUOTES[key];
+        const dayIdx = Math.floor((new Date() - new Date(new Date().getFullYear(), 0, 0)) / 86400000);
+        const idx = ((dayIdx + quoteOffset) % list.length + list.length) % list.length;
+        return { label, quote: list[idx] };
+      }
+      function showToast(msg) {
+        const t = document.getElementById("toast");
+        t.textContent = msg; t.classList.add("show");
+        clearTimeout(showToast._t); showToast._t = setTimeout(() => t.classList.remove("show"), 1700);
+      }
 
-          const canvas = await html2canvas(root, {
-            scale: 2,
-            backgroundColor: '#F4F6FA',
-            useCORS: true,
-            logging: false,
-          });
+      window.switchTab = function (tab, el) {
+        document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+        document.getElementById("view-" + tab).classList.add("active");
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+        if (el) el.classList.add("active");
+        if (tab === "stats") renderStats();
+      };
+      window.shiftDate = function (d) {
+        const dt = parseDateKey(selectedDateKey); dt.setDate(dt.getDate() + d);
+        selectedDateKey = toDateKey(dt); calYear = dt.getFullYear(); calMonth = dt.getMonth();
+        renderAll();
+      };
+      window.goToday = function () {
+        const now = new Date(); selectedDateKey = toDateKey(now); calYear = now.getFullYear(); calMonth = now.getMonth();
+        renderAll(); showToast("오늘로 이동했습니다");
+      };
+      window.setGoal = function (v) { mutateState(s => { s.goal = v; }); renderAll(); showToast(`목표 ${v}점 설정`); };
+      window.change135 = function (f, d) {
+        mutateState(s => { const r = getRec(selectedDateKey, s); r[f] = Math.max(0, r[f] + d); s.records[selectedDateKey] = r; });
+        renderAll();
+      };
+      window.resetSelectedDate = function () { mutateState(s => { delete s.records[selectedDateKey]; }); renderAll(); showToast("점수가 초기화되었습니다"); };
+      window.cycleDwQuote = function () { quoteOffset += 1; renderAll(); };
+      window.toggleSampleData = function () {
+        isSampleMode = !isSampleMode;
+        const b = document.getElementById("sampleToggleBtn");
+        b.textContent = isSampleMode ? "예시 데이터 ON" : "예시 데이터 OFF";
+        b.classList.toggle("active", isSampleMode);
+        renderAll();
+      };
+      window.toggleAcc = function (btn) { btn.parentElement.classList.toggle("open"); };
 
-          nav.style.display = '';
-
-          const link = document.createElement('a');
-          link.download = `인카다이렉트_활동량_${targetTab}_${selectedDateKey}.png`;
-          link.href = canvas.toDataURL('image/png');
-          link.click();
-          showToast('PNG 이미지가 저장되었습니다!');
+      window.handleDwCallCapture = async function (inputEl) {
+        const file = inputEl.files && inputEl.files[0];
+        if (!file) return;
+        const statusEl = document.getElementById("dwOcrStatus");
+        const wrap = document.getElementById("dwOcrPreviewWrap");
+        const img = document.getElementById("dwOcrPreviewImg");
+        const det = document.getElementById("dwOcrDetectedText");
+        const reader = new FileReader();
+        reader.onload = e => { img.src = e.target.result; wrap.style.display = "flex"; };
+        reader.readAsDataURL(file);
+        statusEl.textContent = "통화 캡처 인식 중...";
+        try {
+          if (!window.Tesseract) {
+            await new Promise((res, rej) => {
+              const sc = document.createElement("script");
+              sc.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+              sc.onload = res; sc.onerror = () => rej(new Error("OCR 로드 실패"));
+              document.head.appendChild(sc);
+            });
+          }
+          const { data } = await window.Tesseract.recognize(file, "kor+eng");
+          const lines = (data.text || "").split(/\r?\n/).map(x => x.trim()).filter(x => x.length >= 2);
+          const hits = lines.filter(l => /(발신|수신|부재중|통화|전화를|모바일|오전|오후|\d{1,2}:\d{2}|010[-.\s]?\d{3,4}|[가-힣]{2,4})/i.test(l));
+          const cnt = Math.min(hits.length || (lines.length ? 1 : 0), 50);
+          mutateState(s => { const r = getRec(selectedDateKey, s); r.call += cnt; s.records[selectedDateKey] = r; });
+          renderAll();
+          statusEl.textContent = "인식 완료 및 전화(+3점) 반영됨";
+          det.textContent = `추정 통화 ${cnt}건 반영 (저장 번호 외 연락은 따로 기입 바랍니다.)`;
         } catch (err) {
-          showToast('이미지 저장 중 오류가 발생했습니다.');
+          statusEl.textContent = "자동 인식 실패 — 전화 카드를 눌러 추가해 주세요.";
+          det.textContent = err.message || "인식 오류";
+        } finally { inputEl.value = ""; }
+      };
+
+      function getWeekKeys(baseKey) {
+        const d = parseDateKey(baseKey), diff = d.getDay() === 0 ? -6 : 1 - d.getDay();
+        const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() + diff);
+        return Array.from({ length: 7 }, (_, i) => toDateKey(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i)));
+      }
+
+      function renderStats() {
+        const st = getActiveState(), goal = st.goal || 30, wk = getWeekKeys(selectedDateKey), names = ["월", "화", "수", "목", "금", "토", "일"];
+        let sum = 0, goalDays = 0, shortfall = 0;
+        const scores = wk.map((k, idx) => {
+          const sc = getScore(getRec(k, st));
+          sum += sc; if (sc >= goal) goalDays++; if (idx < 5 && sc < goal) shortfall += (goal - sc);
+          return sc;
+        });
+        const maxV = Math.max(goal, ...scores, 10);
+        const chart = document.getElementById("weekChart"); chart.innerHTML = "";
+        scores.forEach((sc, idx) => {
+          const pct = Math.min(100, Math.round((sc / maxV) * 100));
+          chart.innerHTML += `<div class="bar-col" onclick="selectedDateKey='${wk[idx]}';renderAll();renderStats();"><span class="bar-pt">${sc}</span><div class="bar-rail"><div class="bar-fill ${sc >= goal ? "goal" : idx >= 5 ? "weekend" : ""}" style="height:${pct}%"></div></div><span class="bar-day">${names[idx]}</span></div>`;
+        });
+        document.getElementById("weekSum").textContent = `${sum}점`;
+        document.getElementById("weekAvg").textContent = `${Math.round(sum / 7)}점`;
+        document.getElementById("weekGoalDays").textContent = `${goalDays}/7일`;
+        const ab = document.getElementById("weekendAlertBox");
+        ab.className = "alert-box " + (shortfall > 0 ? "alert-warn" : "alert-ok");
+        ab.innerHTML = shortfall > 0 ? `<strong>주말 보충 알림:</strong> 평일 부족분 <strong>${shortfall}점</strong>을 주말에 채워보세요.` : `<strong>주간 루틴 순항 중:</strong> 목표 페이스(${goal}점/일)를 유지하고 있습니다.`;
+
+        document.getElementById("calMonthTitle").textContent = `${calYear}년 ${calMonth + 1}월`;
+        const grid = document.getElementById("calGrid"); grid.innerHTML = "";
+        const first = new Date(calYear, calMonth, 1), pad = first.getDay() === 0 ? 6 : first.getDay() - 1;
+        const last = new Date(calYear, calMonth + 1, 0).getDate();
+        let mSum = 0;
+        for (let i = 0; i < pad; i++) grid.innerHTML += `<div class="cal-cell empty"></div>`;
+        for (let day = 1; day <= last; day++) {
+          const k = toDateKey(new Date(calYear, calMonth, day)), sc = getScore(getRec(k, st));
+          mSum += sc;
+          const lv = sc >= 70 || sc >= goal ? "lv4" : sc >= 50 ? "lv3" : sc >= 30 ? "lv2" : sc > 0 ? "lv1" : "";
+          grid.innerHTML += `<div class="cal-cell ${lv} ${k === selectedDateKey ? "selected" : ""}" onclick="selectedDateKey='${k}';renderAll();renderStats();"><span class="cal-d">${day}</span><span class="cal-p">${sc > 0 ? sc + "점" : "-"}</span></div>`;
         }
-      }, 250);
-    }
-
-    function exportBackupCode() {
-      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(appState))));
-      fallbackCopy(encoded, '백업 코드가 복사되었습니다! 카톡 나와의 채팅에 붙여넣으세요.');
-    }
-
-    function toggleRestoreArea() {
-      document.getElementById('restore-box').classList.toggle('hidden');
-    }
-
-    function importBackupCode() {
-      const raw = document.getElementById('restore-input').value.trim();
-      if (!raw) {
-        showToast('백업 코드를 먼저 붙여넣어 주세요.');
-        return;
+        document.getElementById("monthSumBadge").textContent = `월 ${mSum}점`;
+        const r = getRec(selectedDateKey, st);
+        document.getElementById("calDetailBox").innerHTML = `<strong>${formatKoreanDate(selectedDateKey)} · 총 ${getScore(r)}점</strong><br/>카톡 ${r.kakao}건(${r.kakao}점) · 전화 ${r.call}건(${r.call * 3}점) · 대면 ${r.meet}건(${r.meet * 5}점)`;
       }
-      try {
-        const decoded = decodeURIComponent(escape(atob(raw)));
-        const parsed = JSON.parse(decoded);
-        if (parsed && parsed.records) {
-          appState = parsed;
-          saveState();
-          renderTodayTab();
-          renderStatsTab();
-          renderChecklist();
-          showToast('활동량 데이터가 성공적으로 복원되었습니다!');
-          document.getElementById('restore-box').classList.add('hidden');
-        } else {
-          showToast('올바른 백업 코드 형식이 아닙니다.');
-        }
-      } catch (e) {
-        showToast('백업 코드 해석에 실패했습니다. 다시 확인해주세요.');
-      }
-    }
 
-    // Clipboard fallback compatible with iFrame & Mobile WebView
-    function fallbackCopy(text, successMsg) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.focus();
-      ta.select();
-      try {
-        document.execCommand('copy');
-        showToast(successMsg);
-      } catch (err) {
-        showToast('복사에 실패했습니다. 텍스트를 길게 눌러 복사해주세요.');
+      function copyTxt(txt, msg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => showToast(msg)).catch(() => showToast("복사 완료"));
+        else showToast("복사 완료");
       }
-      document.body.removeChild(ta);
-    }
+      window.copyTodayReport = function () {
+        const st = getActiveState(), r = getRec(selectedDateKey, st), total = getScore(r), q = getQuoteObj(total);
+        copyTxt(`[인카다이렉트 활동량 공유]\n날짜: ${formatKoreanDate(selectedDateKey)}\n점수: ${total}점 / 목표 ${st.goal}점\n· 카톡·문자(1점): ${r.kakao}건 (${r.kakao}점)\n· 전화 통화(3점): ${r.call}건 (${r.call * 3}점)\n· 대면·상담(5점): ${r.meet}건 (${r.meet * 5}점)\n\n오늘의 마무리 명언 ${q.label}\n"${q.quote}"\n\n[카카오톡 명함]\n인카다이렉트(INCAR DIRECT)`, "오늘 점수 & 명언 복사됨");
+      };
+      window.copyWeekReport = function () {
+        const st = getActiveState(), wk = getWeekKeys(selectedDateKey), names = ["월", "화", "수", "목", "금", "토", "일"];
+        let sum = 0; const parts = wk.map((k, i) => { const s = getScore(getRec(k, st)); sum += s; return `${names[i]}:${s}`; });
+        copyTxt(`[인카다이렉트 주간 리포트]\n주간 누적: ${sum}점 (일 평균 ${Math.round(sum / 7)}점)\n${parts.join(" | ")}\n\n[카카오톡 명함]\n인카다이렉트(INCAR DIRECT)`, "주간 리포트 복사됨");
+      };
+      window.copySummaryReport = function () {
+        copyTxt(`[인카다이렉트 핵심 마인드셋]\n1. 통제 가능한 활동(카톡·전화·대면)에 집중\n2. 외부 탓보다 내부 점검 및 다음 스케줄 전환\n3. 거절은 다음 기회로 가는 과정\n\n[카카오톡 명함]\n인카다이렉트(INCAR DIRECT)`, "마인드셋 복사됨");
+      };
+      window.downloadPng = async function () {
+        try {
+          showToast("PNG 생성 중...");
+          if (!window.html2canvas) {
+            await new Promise((res, rej) => {
+              const sc = document.createElement("script");
+              sc.src = "https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js";
+              sc.onload = res; sc.onerror = rej; document.head.appendChild(sc);
+            });
+          }
+          const c = await window.html2canvas(document.getElementById("captureArea"), { scale: 2, backgroundColor: "#F3F6FA" });
+          const a = document.createElement("a"); a.download = `incar-${selectedDateKey}.png`; a.href = c.toDataURL("image/png"); a.click();
+          showToast("PNG 저장 완료");
+        } catch (e) { showToast("PNG 저장 실패"); }
+      };
+      window.exportBackup = function () {
+        const code = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+        document.getElementById("backupBox").value = code;
+        copyTxt(code, "백업 코드 생성 및 복사됨");
+      };
+      window.importBackup = function () {
+        try {
+          const raw = document.getElementById("backupBox").value.trim();
+          const dec = JSON.parse(decodeURIComponent(escape(atob(raw))));
+          state = { goal: Number(dec.goal) || 30, records: dec.records || {} };
+          saveState(); renderAll(); showToast("복원 완료");
+        } catch (e) { showToast("백업 코드를 확인해 주세요"); }
+      };
 
-    // =========================================================
-    // INITIALIZE APP
-    // =========================================================
-    window.addEventListener('DOMContentLoaded', () => {
-      loadState();
-      renderTodayTab();
-      renderChecklist();
-      updateSharePreview();
-    });
+      function renderAll() {
+        const st = getActiveState(), r = getRec(selectedDateKey, st), total = getScore(r), goal = st.goal || 30;
+        document.getElementById("currentDateLabel").textContent = formatKoreanDate(selectedDateKey);
+        document.getElementById("dateSubHint").textContent = selectedDateKey === toDateKey(new Date()) ? "오늘 기록 중 · 터치 시 오늘 이동" : "선택 날짜 기록 중 · 터치 시 오늘 이동";
+        document.getElementById("goalBadge").textContent = `목표 ${goal}점`;
+        document.getElementById("todayTotalScore").textContent = total;
+        document.getElementById("todayRate").textContent = `${Math.round((total / goal) * 100)}%`;
+        const bar = document.getElementById("todayProgressBar");
+        bar.style.width = `${Math.min(100, Math.round((total / goal) * 100))}%`;
+        bar.classList.toggle("done", total >= goal);
+        document.getElementById("todayRemainText").textContent = total >= goal ? "목표 달성!" : `남은 ${goal - total}점`;
+        document.querySelectorAll(".preset-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.goal) === goal));
+        document.getElementById("val135Kakao").textContent = r.kakao;
+        document.getElementById("val135Call").textContent = r.call;
+        document.getElementById("val135Meet").textContent = r.meet;
+        document.getElementById("sub135Kakao").textContent = `${r.kakao}점`;
+        document.getElementById("sub135Call").textContent = `${r.call * 3}점`;
+        document.getElementById("sub135Meet").textContent = `${r.meet * 5}점`;
+        const q = getQuoteObj(total);
+        document.getElementById("dwTierLabel").textContent = q.label;
+        document.getElementById("dwQuoteText").textContent = q.quote;
+        if (document.getElementById("view-stats").classList.contains("active")) renderStats();
+      }
+      renderAll();
+    })();
   </script>
 </body>
 </html>
